@@ -1,11 +1,15 @@
 export const PERU_TZ = 'America/Lima';
 
 export function formatPEN(cents: number): string {
+  // Intl inserta un espacio duro (U+00A0) entre «S/» y el importe en es-PE.
+  // Se normaliza a espacio normal para que el texto sea buscable y copiable.
   return new Intl.NumberFormat('es-PE', {
     style: 'currency',
     currency: 'PEN',
     minimumFractionDigits: 2,
-  }).format(cents / 100);
+  })
+    .format(cents / 100)
+    .replace(/\u00a0/g, ' ');
 }
 
 export function centsFromInput(value: unknown): number {
