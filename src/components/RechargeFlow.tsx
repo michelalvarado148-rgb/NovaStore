@@ -280,60 +280,7 @@ export function RechargeFlow({
               <strong>{amountLabel}</strong>
             </div>
 
-            {qrUrl ? (
-              <div className="ns-rc-pay">
-                <div className="ns-rc-pay-qr">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={qrUrl}
-                    alt="Código QR para pagar tu recarga de saldo"
-                    width={168}
-                    height={168}
-                  />
-                </div>
-                <div className="ns-rc-pay-text">
-                  <p className="ns-rc-pay-title">
-                    <IconQr />
-                    Escanea el QR para pagar
-                  </p>
-                  <p className="ns-rc-pay-sub">
-                    Abre Yape, Plin o la app de tu banco, escanea el código y paga{' '}
-                    <strong>{amountLabel}</strong>. Luego adjunta tu comprobante.
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <div className="ns-rc-pay is-empty">
-                <div className="ns-rc-pay-text">
-                  <p className="ns-rc-pay-title">El QR de pago todavía no está disponible</p>
-                  <p className="ns-rc-pay-sub">
-                    El administrador aún no configuró su QR. Puedes pagar con los datos de los
-                    métodos de abajo y adjuntar tu comprobante.
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {methods.length > 0 ? (
-              <div className="ns-rc-methods">
-                {methods.map((item) => (
-                  <div key={item.code} className="ns-rc-method">
-                    <p className="ns-rc-method-name">{item.name}</p>
-                    <p className="ns-rc-method-info">{item.account_info}</p>
-                    {item.instructions ? (
-                      <p className="ns-rc-method-note">{item.instructions}</p>
-                    ) : null}
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="ns-rc-foot">
-                El administrador aún no habilitó métodos de pago para recargas. Escríbenos por
-                Soporte.
-              </p>
-            )}
-
-            <div className="ns-rc-grid2">
+            {cards.length > 0 ? (
               <label className="ns-rc-field" htmlFor="recharge-method">
                 <span className="ns-rc-field-label">Método de pago</span>
                 <select
@@ -348,28 +295,105 @@ export function RechargeFlow({
                   className="ns-rc-input"
                 >
                   <option value="">Selecciona un método</option>
-                  {methods.map((item) => (
+                  {cards.map((item) => (
                     <option key={item.code} value={item.code}>
                       {item.name}
                     </option>
                   ))}
                 </select>
               </label>
+            ) : (
+              <p className="ns-rc-foot">
+                El administrador aún no habilitó métodos de pago para recargas. Escríbenos por
+                Soporte.
+              </p>
+            )}
 
-              <label className="ns-rc-field" htmlFor="recharge-reference">
-                <span className="ns-rc-field-label">N° de operación (opcional)</span>
-                <input
-                  id="recharge-reference"
-                  type="text"
-                  name="reference"
-                  maxLength={60}
-                  placeholder="Ej. 0123456"
-                  value={reference}
-                  onChange={(event) => setReference(event.target.value)}
-                  className="ns-rc-input"
-                />
-              </label>
-            </div>
+            {selected ? (
+              <div className="ns-rc-pay ns-paycard">
+                <div className="ns-paycard-head">
+                  <span className="ns-paycard-method">
+                    <IconQr />
+                    {selected.name}
+                  </span>
+                  <span className="ns-paycard-chip">Pago directo</span>
+                </div>
+
+                <dl className="ns-paycard-rows">
+                  <div className="ns-paycard-row">
+                    <dt>A nombre de</dt>
+                    <dd>{selected.holder || 'Por confirmar'}</dd>
+                  </div>
+                  <div className="ns-paycard-row">
+                    <dt>Número de celular</dt>
+                    <dd>
+                      <span className="ns-paycard-number">
+                        {selected.phone || 'No configurado'}
+                      </span>
+                      {selected.phone ? (
+                        <button
+                          type="button"
+                          className="ns-paycard-copy"
+                          onClick={() => copyValue(selected.phone)}
+                        >
+                          {copied === 'phone' ? 'Copiado' : 'Copiar'}
+                        </button>
+                      ) : null}
+                    </dd>
+                  </div>
+                </dl>
+
+                {selected.qrUrl ? (
+                  <figure className="ns-paycard-qr">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={selected.qrUrl}
+                      alt={`Código QR de ${selected.name} para pagar tu recarga`}
+                      width={200}
+                      height={200}
+                    />
+                    <figcaption>
+                      Escanea el QR de {selected.name} con tu app y paga {amountLabel}.
+                    </figcaption>
+                  </figure>
+                ) : (
+                  <p className="ns-paycard-empty">
+                    El QR de {selected.name} todavía no está disponible. Usa el número de celular
+                    y adjunta tu comprobante.
+                  </p>
+                )}
+
+                <div className="ns-paycard-foot">
+                  <span>
+                    Monto mínimo <strong>{formatPEN(minAmount * 100)}</strong>
+                  </span>
+                  <span>
+                    Vas a pagar <strong>{amountLabel}</strong>
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <div className="ns-rc-pay ns-paycard is-empty">
+                <p className="ns-paycard-empty">
+                  Selecciona Yape, Plin o SIP para ver el titular, el número de celular y el QR de
+                  pago de cada método.
+                </p>
+              </div>
+            )}
+
+            <label className="ns-rc-field" htmlFor="recharge-reference">
+              <span className="ns-rc-field-label">N° de operación (opcional)</span>
+              <input
+                id="recharge-reference"
+                type="text"
+                name="reference"
+                maxLength={60}
+                placeholder="Ej. 0123456"
+                value={reference}
+                onChange={(event) => setReference(event.target.value)}
+                className="ns-rc-input"
+              />
+            </label>
 
             <label className="ns-rc-file" htmlFor="recharge-proof">
               <span className="ns-rc-file-icon">

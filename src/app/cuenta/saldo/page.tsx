@@ -1,13 +1,9 @@
 import { requireUser } from '@/lib/auth';
 import { getBalanceMovements } from '@/lib/orders';
 import { formatDateTime, formatPEN } from '@/lib/format';
-import {
-  RECHARGE_MIN_CENTS,
-  getMyRecharges,
-  getRechargeMethods,
-} from '@/lib/recharge';
+import { RECHARGE_MIN_CENTS, getMyRecharges } from '@/lib/recharge';
 import { RechargeFlow } from '@/components/RechargeFlow';
-import { getPaymentQrUrl } from '@/lib/payment-qr';
+import { getMethodPaymentCards } from '@/lib/method-payments';
 import AutoRefresh from '@/components/AutoRefresh';
 
 export const dynamic = 'force-dynamic';
@@ -30,6 +26,7 @@ export default async function BalancePage({
   const movements = getBalanceMovements(user.id, 200);
   const recharges = getMyRecharges(user.id, 50);
   const methods = getRechargeMethods();
+  const cards = getMethodPaymentCards();
   const credited = movements
     .filter((m) => m.amount_cents > 0)
     .reduce((sum, m) => sum + m.amount_cents, 0);
@@ -37,7 +34,6 @@ export default async function BalancePage({
     .filter((m) => m.amount_cents < 0)
     .reduce((sum, m) => sum + m.amount_cents, 0);
   const pending = recharges.filter((r) => r.status === 'pendiente').length;
-  const qrUrl = getPaymentQrUrl();
 
   return (
     <div className="space-y-5">
@@ -75,8 +71,7 @@ export default async function BalancePage({
 
       <RechargeFlow
         minAmount={RECHARGE_MIN_CENTS / 100}
-        qrUrl={qrUrl}
-        methods={methods}
+        cards={cards}
         pending={pending}
       />
 
