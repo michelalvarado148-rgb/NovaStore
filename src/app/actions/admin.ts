@@ -22,6 +22,7 @@ import { adjustBalance, restoreStockForOrder, updateOrder } from '@/lib/orders';
 import { deleteProductNotice, saveProductNotice } from '@/lib/product-notice';
 import { deleteProductDuration, saveProductDuration } from '@/lib/product-duration';
 import { clearPaymentQrUrl, savePaymentQrUrl } from '@/lib/payment-qr';
+import { clearMethodQr, saveMethodPayment } from '@/lib/method-payments';
 import { saveMaintenanceConfig } from '@/lib/maintenance';
 import { deleteOrderDelivery, markOrderDelivered, saveOrderDelivery } from '@/lib/deliveries';
 
@@ -458,5 +459,36 @@ export async function clearPaymentQrAction() {
   redirect(
     '/admin/qr-pago?ok=' +
       encodeURIComponent('QR de pago eliminado. Los clientes verán que aún no está disponible.'),
+  );
+}
+
+export async function saveMethodPaymentAction(formData: FormData) {
+  await requireAdmin('/admin/qr-pago');
+  const result = saveMethodPayment({
+    code: String(formData.get('code') ?? ''),
+    holder: String(formData.get('holder') ?? ''),
+    phone: String(formData.get('phone') ?? ''),
+    qrUrl: String(formData.get('qr_url') ?? ''),
+  });
+  if (!result.ok) back('/admin/qr-pago', result.error);
+
+  revalidatePath('/admin/qr-pago');
+  revalidatePath('/cuenta/saldo');
+  redirect(
+    '/admin/qr-pago?ok=' +
+      encodeURIComponent(
+        'Datos de ' + result.card.name + ' guardados. Los clientes ya los ven al añadir saldo.',
+      ),
+  );
+}
+
+export async function clearMethodQrAction(formData: FormData) {
+  await requireAdmin('/admin/qr-pago');
+  clearMethodQr(String(formData.get('code') ?? ''));
+  revalidatePath('/admin/qr-pago');
+  revalidatePath('/cuenta/saldo');
+  redirect(
+    '/admin/qr-pago?ok=' +
+      encodeURIComponent('QR del método eliminado. Se mostrará el QR general si está configurado.'),
   );
 }

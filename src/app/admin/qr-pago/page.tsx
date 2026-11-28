@@ -1,7 +1,13 @@
 import ImagePicker from '@/components/admin/ImagePicker';
 import { mediaStorageMode } from '@/lib/media';
 import { getPaymentQrUrl } from '@/lib/payment-qr';
-import { clearPaymentQrAction, savePaymentQrAction } from '@/app/actions/admin';
+import { getMethodPaymentCards } from '@/lib/method-payments';
+import {
+  clearMethodQrAction,
+  clearPaymentQrAction,
+  saveMethodPaymentAction,
+  savePaymentQrAction,
+} from '@/app/actions/admin';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'QR de pago' };
@@ -13,6 +19,7 @@ export default async function AdminPaymentQrPage({
 }) {
   const params = await searchParams;
   const qrUrl = getPaymentQrUrl();
+  const cards = getMethodPaymentCards();
   const storage = mediaStorageMode();
 
   return (
@@ -20,8 +27,8 @@ export default async function AdminPaymentQrPage({
       <div>
         <h1 className="text-xl font-black text-white">QR de pago</h1>
         <p className="muted mt-1 text-sm">
-          Sube el QR de tu cuenta (Yape, Plin o banco). Los clientes lo verán al añadir saldo y
-          podrán escanearlo con su celular para pagar.
+          Sube el QR de tu cuenta (Yape, Plin o SIP) y los datos de cada método. Los clientes los
+          verán al añadir saldo y podrán escanear el QR con su celular para pagar.
         </p>
       </div>
 
@@ -84,6 +91,71 @@ export default async function AdminPaymentQrPage({
             </p>
           </form>
         ) : null}
+      </section>
+
+      <section className="space-y-3">
+        <div>
+          <h2 className="text-lg font-black text-white">Datos por método</h2>
+          <p className="muted mt-1 text-sm">
+            Cada método muestra su propio titular, número de celular y QR al cliente. Se guardan en
+            Supabase y se aplican al instante en «Añadir saldo».
+          </p>
+        </div>
+
+        <div className="grid gap-4 lg:grid-cols-2">
+          {cards.map((card) => (
+            <section key={card.code} className="panel space-y-3 p-5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm font-bold text-white">{card.name}</p>
+                <span className={card.hasOwnQr ? 'badge badge-success' : 'badge badge-warning'}>
+                  {card.hasOwnQr ? 'QR propio' : 'QR general'}
+                </span>
+              </div>
+
+              <form action={saveMethodPaymentAction} className="space-y-3">
+                <input type="hidden" name="code" value={card.code} />
+                <label className="block text-xs text-slate-400">
+                  A nombre de
+                  <input
+                    name="holder"
+                    defaultValue={card.holder}
+                    maxLength={80}
+                    placeholder="Nombre del titular"
+                    className="input mt-1 w-full"
+                  />
+                </label>
+                <label className="block text-xs text-slate-400">
+                  Número de celular
+                  <input
+                    name="phone"
+                    defaultValue={card.phone}
+                    maxLength={40}
+                    placeholder="Ej. 987 654 321"
+                    className="input mt-1 w-full"
+                  />
+                </label>
+                <ImagePicker
+                  name="qr_url"
+                  label={'QR de ' + card.name}
+                  folder={'pagos/' + card.code}
+                  defaultValue={card.hasOwnQr ? card.qrUrl : ''}
+                />
+                <button type="submit" className="btn btn-primary btn-sm">
+                  Guardar {card.name}
+                </button>
+              </form>
+
+              {card.hasOwnQr ? (
+                <form action={clearMethodQrAction}>
+                  <input type="hidden" name="code" value={card.code} />
+                  <button type="submit" className="btn btn-danger btn-sm">
+                    Quitar QR propio
+                  </button>
+                </form>
+              ) : null}
+            </section>
+          ))}
+        </div>
       </section>
 
       <section className="panel space-y-2 p-5 text-xs text-slate-400">
