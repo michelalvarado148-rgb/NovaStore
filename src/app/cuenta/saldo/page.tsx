@@ -25,7 +25,6 @@ export default async function BalancePage({
 
   const movements = getBalanceMovements(user.id, 200);
   const recharges = getMyRecharges(user.id, 50);
-  const methods = getRechargeMethods();
   const cards = getMethodPaymentCards();
   const credited = movements
     .filter((m) => m.amount_cents > 0)
