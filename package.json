@@ -18,7 +18,8 @@
     "test:bootstrap": "tsx scripts/admin-bootstrap-regression.ts",
     "test:qr": "tsx scripts/payment-qr-regression.ts",
     "test:push": "tsx scripts/push-regression.ts",
-    "test:subcategorias": "tsx scripts/subcategories-regression.ts"
+    "test:subcategorias": "tsx scripts/subcategories-regression.ts",
+    "test:backups": "tsx scripts/backups-check.ts"
   },
   "dependencies": {
     "better-sqlite3": "^11.10.0",
