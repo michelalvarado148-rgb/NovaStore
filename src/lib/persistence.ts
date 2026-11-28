@@ -381,6 +381,23 @@ export function persistenceReady(): Promise<void> {
 
 const dirty = new Set<string>();
 let flushTimer: NodeJS.Timeout | null = null;
+let suppressedDepth = 0;
+
+/**
+ * Ejecuta escrituras sin programar el empuje de la tabla completa.
+ *
+ * Lo usan las copias de seguridad: su historial se espeja en `settings`, pero
+ * sólo se replica la clave que cambió. Sin esto, cada copia creada o eliminada
+ * reenviaba a Supabase todas las imágenes y ajustes de la tienda.
+ */
+export function withSuppressedFlush<T>(fn: () => T): T {
+  suppressedDepth += 1;
+  try {
+    return fn();
+  } finally {
+    suppressedDepth -= 1;
+  }
+}
 let flushing: Promise<void> | null = null;
 let currentDb: Db | null = null;
 
@@ -394,7 +411,7 @@ function writeTarget(sql: string): string | null {
 }
 
 function scheduleFlush(table: string): void {
-  if (!supabaseConfigured() || isBuilding()) return;
+  if (!supabaseConfigured() || isBuilding() || suppressedDepth > 0) return;
   dirty.add(table);
   if (flushTimer) return;
   flushTimer = setTimeout(() => {
