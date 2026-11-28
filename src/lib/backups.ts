@@ -21,12 +21,10 @@ import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 import type { Db } from './db';
 import { ensureAdmin, getDb, nowIso } from './db';
-import { persistenceReady, syncTablesNow } from './persistence';
+import { persistenceReady, syncTablesNow, withSuppressedFlush } from './persistence';
+import { sbDeleteIn, sbUpsert, supabaseConfigured } from './supabase-rest';
 
 type Row = Record<string, unknown>;
-
-import { withSuppressedFlush } from './persistence';
-import { sbDeleteIn, sbUpsert, supabaseConfigured } from './supabase-rest';
 
 export const BACKUP_FORMAT = 'novastore-backup';
 export const BACKUP_VERSION = 1;
@@ -556,11 +554,14 @@ export async function restoreBackup(id: number, adminId: number | null): Promise
   let restored = 0;
   try {
     const apply = db.transaction(() => {
-      // Hijos primero para respetar las claves foráneas (orders → users, etc.).
+      // Hijos primero, por claridad; con las claves foráneas apagadas el orden
+      // ya no puede abortar la restauración a mitad.
       for (const name of [...BACKUP_TABLES].reverse()) {
-        // En `settings` se conservan las copias guardadas (prefijo reservado).
+        // En `settings` se conservan el historial de copias y su configuración.
         if (name === 'settings') {
-          db.prepare(`DELETE FROM settings WHERE key NOT LIKE '${MIRROR_PREFIX}%'`).run();
+          db.prepare(
+            `DELETE FROM settings WHERE key NOT LIKE '${MIRROR_PREFIX}%' AND key NOT LIKE '${AUTO_PREFIX}%'`,
+          ).run();
           continue;
         }
         db.prepare(`DELETE FROM ${name}`).run();
@@ -585,11 +586,28 @@ export async function restoreBackup(id: number, adminId: number | null): Promise
         }
       }
     });
-    apply();
+
+    // Las claves foráneas se desactivan ANTES de abrir la transacción: dentro de
+    // una transacción el PRAGMA no tiene efecto. Así ninguna fila huérfana de la
+    // copia rompe la restauración, y al vaciar `users` no se borran en cascada
+    // las sesiones ni los dispositivos de notificación del administrador.
+    db.pragma('foreign_keys = OFF');
+    try {
+      withSuppressedFlush(() => apply());
+    } finally {
+      db.pragma('foreign_keys = ON');
+    }
+
+    const violations = db.pragma('foreign_key_check') as unknown[];
+    if (Array.isArray(violations) && violations.length > 0) {
+      console.warn(
+        `[novastore] la restauración dejó ${violations.length} referencia(s) sin destino.`,
+      );
+    }
   } catch (error) {
     return {
       ok: false,
-      error: `La restauración falló y se revirtió: ${
+      error: `La restauración falló y se revirtió (no se borró nada): ${
         error instanceof Error ? error.message : String(error)
       }`,
     };
@@ -605,16 +623,19 @@ export async function restoreBackup(id: number, adminId: number | null): Promise
     );
   }
 
-  // 4. Replicar el estado restaurado en Supabase.
+  // 4. Replicar el estado restaurado en Supabase sin bloquear la respuesta.
   try {
-    await syncTablesNow(db, [...BACKUP_TABLES]);
-  } catch (error) {
+    mirrorAutoLocal(db);
+  } catch {
+    // Se reespejará en la próxima operación.
+  }
+  void syncTablesNow(db, [...BACKUP_TABLES, 'settings']).catch((error) => {
     console.warn(
-      `[novastore] restauración local aplicada, pero no se pudo replicar en Supabase: ${
+      `[novastore] restauración local aplicada; se reintentará la réplica en Supabase: ${
         error instanceof Error ? error.message : String(error)
       }`,
     );
-  }
+  });
 
   const tables = Object.values(snapshot.counts ?? {}).filter((value) => value > 0).length;
   return { ok: true, rows: restored, tables, safety: safety.backup.name };
@@ -703,9 +724,12 @@ export async function deleteBackup(id: number): Promise<{ ok: boolean; error?: s
   const row = getBackup(db, id);
   if (!row) return { ok: false, error: 'La copia no existe.' };
 
+  // Se borra la fila junto con su archivo comprimido y su espejo en Supabase.
   db.prepare('DELETE FROM backups WHERE id = ?').run(id);
+  const key = `${MIRROR_PREFIX}${id}`;
+  removeSettingQuiet(db, key);
+  removeMirrorInBackground([key]);
 
-  await flushBackups(db);
   return { ok: true };
 }
 
