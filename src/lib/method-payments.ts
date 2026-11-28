@@ -1,5 +1,5 @@
 /**
- * Datos de pago propios de cada método de recarga (Yape, Plin y SIP).
+ * Datos de pago propios de cada método de recarga (Yape, Plin y tarjeta).
  *
  * El titular, el número de celular y el QR de cada método se guardan en la
  * tabla `settings`, que se sincroniza con Supabase igual que el resto de la

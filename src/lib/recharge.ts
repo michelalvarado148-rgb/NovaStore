@@ -42,18 +42,12 @@ export type RechargeMethod = {
 
 /**
  * Métodos que solo existen para recargar saldo (no se ofrecen en el checkout
- * de productos). SIP se define aquí para no alterar los métodos de pago de la
- * tienda; sus datos y su QR se configuran desde /admin/qr-pago.
+ * de productos). La tienda usa los métodos reales de `payment_methods` (Yape,
+ * Plin y tarjeta bancaria), así que esta lista queda vacía: no se ofrece
+ * ningún método que el administrador no tenga. Se conserva el arreglo porque
+ * `createRechargeRequest` valida contra él.
  */
-export const RECHARGE_ONLY_METHODS: RechargeMethod[] = [
-  {
-    code: 'sip',
-    name: 'SIP',
-    account_info: '',
-    instructions:
-      'Paga con SIP desde tu aplicación o banca por internet y adjunta la captura del comprobante.',
-  },
-];
+export const RECHARGE_ONLY_METHODS: RechargeMethod[] = [];
 
 /** Métodos con los que el cliente puede recargar saldo (el propio saldo queda fuera). */
 export function getRechargeMethods(): RechargeMethod[] {

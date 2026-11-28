@@ -27,7 +27,7 @@ export default async function AdminPaymentQrPage({
       <div>
         <h1 className="text-xl font-black text-white">QR de pago</h1>
         <p className="muted mt-1 text-sm">
-          Sube el QR de tu cuenta (Yape, Plin o SIP) y los datos de cada método. Los clientes los
+          Sube el QR de tu cuenta (Yape, Plin o tarjeta) y los datos de cada método. Los clientes los
           verán al añadir saldo y podrán escanear el QR con su celular para pagar.
         </p>
       </div>

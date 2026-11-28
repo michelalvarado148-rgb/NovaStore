@@ -184,7 +184,7 @@ export function RechargeFlow({
             <p className="ns-rc-eyebrow">Recarga de saldo</p>
             <h2 className="ns-rc-title">Añadir saldo</h2>
             <p className="ns-rc-sub">
-              Paga por Yape, Plin o SIP y envía tu comprobante.
+              Paga por Yape, Plin o tarjeta bancaria y envía tu comprobante.
             </p>
           </div>
         </div>
@@ -375,7 +375,7 @@ export function RechargeFlow({
             ) : (
               <div className="ns-rc-pay ns-paycard is-empty">
                 <p className="ns-paycard-empty">
-                  Selecciona Yape, Plin o SIP para ver el titular, el número de celular y el QR de
+                  Selecciona Yape, Plin o tarjeta bancaria para ver el titular, el número de celular y el QR de
                   pago de cada método.
                 </p>
               </div>
