@@ -40,15 +40,37 @@ export type RechargeMethod = {
   instructions: string;
 };
 
+/**
+ * Métodos que solo existen para recargar saldo (no se ofrecen en el checkout
+ * de productos). SIP se define aquí para no alterar los métodos de pago de la
+ * tienda; sus datos y su QR se configuran desde /admin/qr-pago.
+ */
+export const RECHARGE_ONLY_METHODS: RechargeMethod[] = [
+  {
+    code: 'sip',
+    name: 'SIP',
+    account_info: '',
+    instructions:
+      'Paga con SIP desde tu aplicación o banca por internet y adjunta la captura del comprobante.',
+  },
+];
+
 /** Métodos con los que el cliente puede recargar saldo (el propio saldo queda fuera). */
 export function getRechargeMethods(): RechargeMethod[] {
-  return getDb()
+  const rows = getDb()
     .prepare(
       `SELECT code, name, account_info, instructions FROM payment_methods
         WHERE is_enabled = 1 AND code <> 'saldo'
         ORDER BY position, id`,
     )
     .all() as RechargeMethod[];
+
+  const known = new Set(rows.map((row) => row.code));
+  const extras = RECHARGE_ONLY_METHODS.filter((item) => !known.has(item.code)).map((item) => ({
+    ...item,
+  }));
+
+  return [...rows, ...extras];
 }
 
 export function getMyRecharges(userId: number, limit = 50): RechargeRow[] {
@@ -108,9 +130,12 @@ export async function createRechargeRequest(input: {
   }
 
   const methodCode = input.method.trim();
-  const method = db
-    .prepare('SELECT code, name FROM payment_methods WHERE code = ? AND is_enabled = 1')
-    .get(methodCode) as { code: string; name: string } | undefined;
+  const method =
+    (db
+      .prepare('SELECT code, name FROM payment_methods WHERE code = ? AND is_enabled = 1')
+      .get(methodCode) as { code: string; name: string } | undefined) ??
+    RECHARGE_ONLY_METHODS.find((item) => item.code === methodCode) ??
+    null;
   if (!method) return { ok: false, error: 'Selecciona un método de pago disponible.' };
   if (method.code === 'saldo') {
     return { ok: false, error: 'No puedes recargar saldo usando el propio saldo.' };
