@@ -5,6 +5,17 @@ import { backupState, requireAdminUser } from '@/app/api/admin/guard';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+/**
+ * Contrato de la ruta: sólo admite DELETE. Cualquier otro método recibe un
+ * error JSON explícito (405) en lugar de una respuesta sin cuerpo.
+ */
+export function GET() {
+  return NextResponse.json(
+    { ok: false, error: 'Método no permitido. Usa DELETE para eliminar una copia.' },
+    { status: 405, headers: { Allow: 'DELETE' } },
+  );
+}
+
 function fail(error: string, status = 400) {
   return NextResponse.json({ ok: false, error }, { status });
 }

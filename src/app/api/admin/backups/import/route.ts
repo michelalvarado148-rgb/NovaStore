@@ -4,6 +4,14 @@ import { backupState, requireAdminUser } from '@/app/api/admin/guard';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+
+/** Esta ruta sólo admite POST; el resto recibe un 405 JSON explícito. */
+export function GET() {
+  return NextResponse.json(
+    { ok: false, error: 'Método no permitido. Usa POST para importar una copia.' },
+    { status: 405, headers: { Allow: 'POST' } },
+  );
+}
 export const maxDuration = 300;
 
 /** Tope del archivo de respaldo aceptado al importar. */
