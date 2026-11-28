@@ -6,10 +6,13 @@ import { RechargeAmountField } from '@/components/RechargeAmountField';
 import { createRechargeAction } from '@/app/actions/recharge';
 import { formatPEN } from '@/lib/format';
 
-type MethodOption = {
+type MethodCard = {
   code: string;
   name: string;
-  account_info: string;
+  holder: string;
+  phone: string;
+  qrUrl: string;
+  hasOwnQr: boolean;
   instructions: string;
 };
 
@@ -108,13 +111,11 @@ function SubmitButton() {
 
 export function RechargeFlow({
   minAmount,
-  qrUrl,
-  methods,
+  cards,
   pending,
 }: {
   minAmount: number;
-  qrUrl: string | null;
-  methods: MethodOption[];
+  cards: MethodCard[];
   pending: number;
 }) {
   const [step, setStep] = useState(1);
@@ -124,6 +125,7 @@ export function RechargeFlow({
   const [reference, setReference] = useState('');
   const [fileName, setFileName] = useState('');
   const [fileError, setFileError] = useState<string | null>(null);
+  const [copied, setCopied] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
   const cardRef = useRef<HTMLElement>(null);
 
@@ -131,7 +133,18 @@ export function RechargeFlow({
   const cents =
     Number.isFinite(numericAmount) && numericAmount > 0 ? Math.round(numericAmount * 100) : 0;
   const amountLabel = formatPEN(cents);
-  const methodName = methods.find((item) => item.code === method)?.name ?? 'Sin seleccionar';
+  const selected = cards.find((item) => item.code === method);
+  const methodName = selected?.name ?? 'Sin seleccionar';
+
+  const copyValue = async (value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied('phone');
+      window.setTimeout(() => setCopied(''), 2000);
+    } catch {
+      setCopied('');
+    }
+  };
 
   const goTo = (next: number) => {
     setStep(next);
@@ -171,7 +184,7 @@ export function RechargeFlow({
             <p className="ns-rc-eyebrow">Recarga de saldo</p>
             <h2 className="ns-rc-title">Añadir saldo</h2>
             <p className="ns-rc-sub">
-              Paga por Yape, Plin o transferencia y envía tu comprobante.
+              Paga por Yape, Plin o SIP y envía tu comprobante.
             </p>
           </div>
         </div>
