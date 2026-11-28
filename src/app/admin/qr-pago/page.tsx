@@ -137,7 +137,7 @@ export default async function AdminPaymentQrPage({
                 <ImagePicker
                   name="qr_url"
                   label={'QR de ' + card.name}
-                  folder={'pagos/' + card.code}
+                  folder="pagos"
                   defaultValue={card.hasOwnQr ? card.qrUrl : ''}
                 />
                 <button type="submit" className="btn btn-primary btn-sm">
