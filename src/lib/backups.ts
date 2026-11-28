@@ -25,6 +25,9 @@ import { persistenceReady, syncTablesNow } from './persistence';
 
 type Row = Record<string, unknown>;
 
+import { withSuppressedFlush } from './persistence';
+import { sbDeleteIn, sbUpsert, supabaseConfigured } from './supabase-rest';
+
 export const BACKUP_FORMAT = 'novastore-backup';
 export const BACKUP_VERSION = 1;
 
@@ -58,30 +61,15 @@ const BLOB_COLUMNS: Record<string, string[]> = {
   recharge_requests: ['data'],
 };
 
-export type BackupKind = 'manual' | 'automatica' | 'importada';
-export type BackupStatus = 'completa' | 'incompleta' | 'error';
+import type {
+  BackupKind,
+  BackupSettings,
+  BackupStatus,
+  BackupSummary,
+} from './backup-types';
 
-export type BackupSummary = {
-  id: number;
-  name: string;
-  kind: BackupKind;
-  status: BackupStatus;
-  size_bytes: number;
-  rows_count: number;
-  tables_count: number;
-  checksum: string;
-  origin: string | null;
-  note: string | null;
-  created_by: number | null;
-  created_at: string;
-};
-
-export type BackupSettings = {
-  enabled: boolean;
-  frequency: 'diaria' | 'semanal';
-  lastRunAt: string | null;
-  lastBackupAt: string | null;
-};
+export type { BackupKind, BackupSettings, BackupStatus, BackupSummary } from './backup-types';
+export { KIND_LABELS, STATUS_LABELS } from './backup-types';
 
 export type BackupSnapshot = {
   format: string;
@@ -90,18 +78,6 @@ export type BackupSnapshot = {
   created_at: string;
   counts: Record<string, number>;
   tables: Record<string, Row[]>;
-};
-
-export const KIND_LABELS: Record<BackupKind, string> = {
-  manual: 'Manual',
-  automatica: 'Automática',
-  importada: 'Importada',
-};
-
-export const STATUS_LABELS: Record<BackupStatus, string> = {
-  completa: 'Completa',
-  incompleta: 'Incompleta',
-  error: 'Error',
 };
 
 const SUMMARY_COLUMNS =
@@ -200,40 +176,98 @@ function upsertSetting(db: Db, key: string, value: string): void {
   ).run(key, value, nowIso());
 }
 
+/** Escribe en `settings` sin disparar el empuje de toda la tabla. */
+function writeSettingQuiet(db: Db, key: string, value: string): void {
+  withSuppressedFlush(() => upsertSetting(db, key, value));
+}
+
+function removeSettingQuiet(db: Db, key: string): void {
+  withSuppressedFlush(() => {
+    db.prepare('DELETE FROM settings WHERE key = ?').run(key);
+  });
+}
+
+const MIRROR_TIMEOUT_MS = 6000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<T>((_, reject) => {
+      const timer = setTimeout(() => reject(new Error(`tiempo de espera agotado (${ms} ms)`)), ms);
+      if (typeof timer.unref === 'function') timer.unref();
+    }),
+  ]);
+}
+
 /**
- * Copia el historial local a la tabla `settings`, que sí está replicada en
- * Supabase. Así las copias sobreviven a los despliegues y a la pérdida del
- * contenedor sin necesitar tablas nuevas ni permisos de administrador.
+ * Copia UNA fila del historial a la tabla `settings`, que sí está replicada en
+ * Supabase. Antes se reescribía el historial completo en cada operación y eso
+ * reenviaba toda la tienda; ahora sólo la copia que cambió.
  */
-function mirrorToSettings(db: Db): void {
-  const keep = new Set<string>();
+function mirrorRowLocal(db: Db, id: number): string | null {
+  const row = db.prepare('SELECT * FROM backups WHERE id = ?').get(id) as Row | undefined;
+  if (!row) return null;
+  const key = `${MIRROR_PREFIX}${id}`;
+  writeSettingQuiet(db, key, JSON.stringify(row));
+  return key;
+}
 
-  const rows = db.prepare('SELECT * FROM backups').all() as Row[];
-  for (const row of rows) {
-    const key = `${MIRROR_PREFIX}${row.id}`;
-    keep.add(key);
-    upsertSetting(db, key, JSON.stringify(row));
-  }
-
-  const settingsRows = db.prepare('SELECT key, value FROM backup_settings').all() as {
+/** Espeja la configuración de copias automáticas y devuelve sus claves. */
+function mirrorAutoLocal(db: Db): string[] {
+  const rows = db.prepare('SELECT key, value FROM backup_settings').all() as {
     key: string;
     value: string;
   }[];
-  for (const row of settingsRows) {
+  const keys: string[] = [];
+  for (const row of rows) {
     const key = `${AUTO_PREFIX}${row.key}`;
-    keep.add(key);
-    upsertSetting(db, key, row.value);
+    writeSettingQuiet(db, key, row.value);
+    keys.push(key);
   }
+  return keys;
+}
 
-  const existing = db
-    .prepare(
-      `SELECT key FROM settings WHERE key LIKE '${MIRROR_PREFIX}%' OR key LIKE '${AUTO_PREFIX}%'`,
-    )
-    .all() as { key: string }[];
-  const remove = db.prepare('DELETE FROM settings WHERE key = ?');
-  for (const row of existing) {
-    if (!keep.has(row.key)) remove.run(row.key);
+/** Replica en Supabase sólo las claves indicadas. */
+async function pushMirrorKeys(db: Db, keys: string[]): Promise<boolean> {
+  if (!supabaseConfigured() || keys.length === 0) return false;
+  const rows: Row[] = [];
+  for (const key of keys) {
+    const row = db.prepare('SELECT key, value, updated_at FROM settings WHERE key = ?').get(key) as
+      | Row
+      | undefined;
+    if (row) rows.push(row);
   }
+  if (rows.length === 0) return false;
+  await withTimeout(sbUpsert('settings', rows, 'key'), MIRROR_TIMEOUT_MS);
+  return true;
+}
+
+async function deleteMirrorKeys(keys: string[]): Promise<boolean> {
+  if (!supabaseConfigured() || keys.length === 0) return false;
+  await withTimeout(sbDeleteIn('settings', 'key', keys), MIRROR_TIMEOUT_MS);
+  return true;
+}
+
+/** Réplica en segundo plano: nunca bloquea la respuesta al administrador. */
+function pushMirrorInBackground(db: Db, keys: (string | null)[]): void {
+  const pending = keys.filter((key): key is string => Boolean(key));
+  if (pending.length === 0) return;
+  void pushMirrorKeys(db, pending).catch((error) => {
+    console.warn(
+      '[novastore] el historial de copias se replicará en el próximo intento:',
+      error instanceof Error ? error.message : String(error),
+    );
+  });
+}
+
+function removeMirrorInBackground(keys: string[]): void {
+  if (keys.length === 0) return;
+  void deleteMirrorKeys(keys).catch((error) => {
+    console.warn(
+      '[novastore] no se pudo borrar la copia en Supabase (se reintentará):',
+      error instanceof Error ? error.message : String(error),
+    );
+  });
 }
 
 /** Reconstruye el historial local desde Supabase (contenedor nuevo). */
@@ -283,44 +317,53 @@ function hydrateFromSettings(db: Db): void {
 }
 
 let prepared = false;
+let hydrateRetries = 0;
 
-/** Deja el historial listo (recuperado de Supabase) antes de leerlo o escribirlo. */
+/**
+ * Deja el historial listo sin esperar a Supabase.
+ *
+ * La hidratación es local (instantánea). Si el contenedor es nuevo y el
+ * historial todavía está vacío, se reintenta en segundo plano cuando termina
+ * la restauración desde Supabase, en lugar de bloquear la página.
+ */
 export async function prepareBackups(db: Db = getDb()): Promise<void> {
-  if (prepared) return;
-  try {
-    await persistenceReady();
-  } catch {
-    // Sin Supabase se trabaja con el historial local.
+  if (!prepared) {
+    try {
+      hydrateFromSettings(db);
+    } catch (error) {
+      console.warn(
+        '[novastore] no se pudo recuperar el historial de copias:',
+        error instanceof Error ? error.message : String(error),
+      );
+    }
+    prepared = true;
   }
-  try {
-    hydrateFromSettings(db);
-  } catch (error) {
-    console.warn(
-      '[novastore] no se pudo recuperar el historial de copias:',
-      error instanceof Error ? error.message : String(error),
-    );
+
+  if (countBackups(db) === 0 && hydrateRetries < 5) {
+    hydrateRetries += 1;
+    void persistenceReady()
+      .then(() => {
+        try {
+          hydrateFromSettings(db);
+        } catch {
+          // Todavía no hay historial remoto.
+        }
+      })
+      .catch(() => undefined);
   }
-  prepared = true;
 }
 
-/** Guarda el historial local en Supabase de forma inmediata. */
+/**
+ * Espeja la configuración de copias automáticas.
+ * Se conserva por compatibilidad: ya no reenvía la tabla `settings` completa.
+ */
 export async function flushBackups(db: Db = getDb()): Promise<void> {
   try {
-    mirrorToSettings(db);
+    pushMirrorInBackground(db, mirrorAutoLocal(db));
   } catch (error) {
     console.warn(
       '[novastore] no se pudo espejar el historial de copias:',
       error instanceof Error ? error.message : String(error),
-    );
-    return;
-  }
-  try {
-    await syncTablesNow(db, ['settings']);
-  } catch (error) {
-    console.warn(
-      `[novastore] el historial de copias no se pudo replicar en Supabase: ${
-        error instanceof Error ? error.message : String(error)
-      }`,
     );
   }
 }
@@ -404,7 +447,8 @@ export async function createBackup(
 
   setBackupSetting(db, 'last_backup_at', createdAt);
 
-  await flushBackups(db);
+  // Sólo se espeja esta copia y su configuración; antes se reenviaba todo.
+  pushMirrorInBackground(db, [mirrorRowLocal(db, id), ...mirrorAutoLocal(db)]);
 
   const backup = getBackup(db, id);
   if (!backup) return { ok: false, error: 'La copia no se pudo leer después de guardarla.' };
@@ -646,7 +690,7 @@ export async function importBackup(text: string, adminId: number | null): Promis
   db.prepare('UPDATE backups SET status = ? WHERE id = ?').run(verified ? 'completa' : 'error', id);
   if (!verified) return { ok: false, error: 'La copia importada no pasó la verificación.' };
 
-  await flushBackups(db);
+  pushMirrorInBackground(db, [mirrorRowLocal(db, id), ...mirrorAutoLocal(db)]);
 
   const backup = getBackup(db, id);
   if (!backup) return { ok: false, error: 'La copia importada no se pudo leer.' };
