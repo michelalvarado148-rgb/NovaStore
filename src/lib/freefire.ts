@@ -60,6 +60,18 @@ function categoryChain(categoryId: number): CategoryRow[] {
   return chain;
 }
 
+/**
+ * ¿Es una recarga de diamantes?
+ *
+ * La sección de Free Fire separa los productos en DIAMANTES (los que nombran
+ * diamantes) y EXTRAS (pases, fragmentos, cajas, membresías y cualquier otro
+ * producto nuevo). Se calcula desde el nombre, así que no hay que configurar
+ * nada en el panel: los productos nuevos caen solos en su sección.
+ */
+export function isDiamondPackage(name: string): boolean {
+  return /diamant|diamond/i.test(normalize(name));
+}
+
 /** La categoría (o cualquiera de sus padres) es de Free Fire. */
 export function isFreeFireCategory(categoryId: number | null | undefined): boolean {
   if (!categoryId || !Number.isInteger(categoryId) || categoryId <= 0) return false;

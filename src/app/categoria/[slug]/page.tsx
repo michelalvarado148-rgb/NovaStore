@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import ProductCard from '@/components/ProductCard';
-import RechargePicker from '@/components/RechargePicker';
+import FreeFirePicker from '@/components/FreeFirePicker';
 import { getDurationLabels } from '@/lib/product-duration';
 import CategoryCard from '@/components/CategoryCard';
 import MaintenanceScreen from '@/components/MaintenanceScreen';
@@ -27,6 +27,7 @@ import {
   FREE_FIRE_ID_MAX,
   FREE_FIRE_ID_MIN,
   getSavedFreeFireId,
+  isDiamondPackage,
   isFreeFireCategory,
 } from '@/lib/freefire';
 import { getCurrentUser } from '@/lib/auth';
@@ -298,25 +299,29 @@ export default async function CategoryPage({
   const meta = KIND_META[kind];
   const minPrice = products.length > 0 ? Math.min(...products.map((p) => p.price_cents)) : null;
 
-  // Recargas de Free Fire: los paquetes se eligen en esta misma página y el
-  // resumen de compra pide el ID de jugador. El resto de categorías no cambia.
-  const freeFireRecharge = kind === 'recharge' && isFreeFireCategory(category.id);
-  const freeFireUser = freeFireRecharge ? await getCurrentUser() : null;
+  // Free Fire: los productos se eligen en esta misma página (sin abrir el
+  // detalle) y el resumen pide el ID de jugador. Se agrupan en DIAMANTES
+  // (recargas de diamantes) y EXTRAS (pases, fragmentos, cajas, membresías y
+  // cualquier producto nuevo que se agregue desde el panel).
+  const freeFireStore = isFreeFireCategory(category.id);
+  const freeFireUser = freeFireStore ? await getCurrentUser() : null;
   const savedFreeFireId = freeFireUser ? getSavedFreeFireId(freeFireUser.id) : '';
-  const rechargePackages = products.map((product) => {
-    const pricing = computePricing(product, offers);
-    return {
-      id: product.id,
-      slug: product.slug,
-      name: product.name,
-      imageUrl: product.image_url ?? null,
-      priceCents: pricing.priceCents,
-      comparePriceCents: pricing.comparePriceCents ?? null,
-      discountPercent: pricing.discountPercent,
-      stock: product.stock,
-      isFeatured: Boolean(product.is_featured),
-    };
-  });
+  const freeFireItems = freeFireStore
+    ? products.map((product) => {
+        const pricing = computePricing(product, offers);
+        return {
+          id: product.id,
+          name: product.name,
+          imageUrl: product.image_url ?? null,
+          priceCents: pricing.priceCents,
+          comparePriceCents: pricing.comparePriceCents ?? null,
+          discountPercent: pricing.discountPercent,
+          stock: product.stock,
+        };
+      })
+    : [];
+  const freeFireDiamonds = freeFireItems.filter((item) => isDiamondPackage(item.name));
+  const freeFireExtras = freeFireItems.filter((item) => !isDiamondPackage(item.name));
 
   return (
     <div className="shell pb-16 pt-4">
@@ -444,9 +449,10 @@ export default async function CategoryPage({
                 Explorar catálogo
               </Link>
             </div>
-          ) : freeFireRecharge ? (
-            <RechargePicker
-              packages={rechargePackages}
+          ) : freeFireStore ? (
+            <FreeFirePicker
+              diamonds={freeFireDiamonds}
+              extras={freeFireExtras}
               backPath={`/categoria/${category.slug}`}
               savedFreeFireId={savedFreeFireId}
               fieldLabel={FREE_FIRE_FIELD_LABEL}
