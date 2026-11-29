@@ -326,7 +326,11 @@ export default async function CategoryPage({
   return (
     <div className="shell pb-16 pt-4">
       {/* MIGAS DE PAN */}
-      <nav className="flex flex-wrap items-center gap-1.5 text-[0.72rem] text-slate-400">
+      <nav
+        className={`flex flex-wrap items-center gap-1.5 text-[0.72rem] text-slate-400${
+          freeFireStore ? ' hidden' : ''
+        }`}
+      >
         <Link href="/" className="hover:text-sky-200">
           Tienda
         </Link>
@@ -349,7 +353,9 @@ export default async function CategoryPage({
       ) : null}
 
       {/* ENCABEZADO DE LA CATEGORÍA */}
-      <section className="hero-banner mt-3 px-5 py-7 sm:px-8 sm:py-9">
+      <section
+        className={`hero-banner mt-3 px-5 py-7 sm:px-8 sm:py-9${freeFireStore ? ' hidden' : ''}`}
+      >
         {category.image_url ? (
           <div className="slide-art">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -404,7 +410,7 @@ export default async function CategoryPage({
 
       {/* SUBCATEGORÍAS (segundo nivel) */}
       {children.length > 0 ? (
-        <section className="mt-7">
+        <section className={freeFireStore ? 'hidden' : 'mt-7'}>
           <div className="mb-3 flex items-end justify-between gap-3">
             <div>
               <h2 className="section-title">Elige una opción</h2>
@@ -422,9 +428,19 @@ export default async function CategoryPage({
       ) : null}
 
       {/* CONTENIDO PRINCIPAL + PANEL LATERAL */}
-      <section className="mt-7 grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+      <section
+        className={
+          freeFireStore
+            ? 'mt-4'
+            : 'mt-7 grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start'
+        }
+      >
         <div className="min-w-0">
-          <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+          <div
+            className={`mb-3 flex flex-wrap items-end justify-between gap-2${
+              freeFireStore ? ' hidden' : ''
+            }`}
+          >
             <div>
               <h2 className="section-title">
                 {children.length > 0 ? 'También en esta categoría' : 'Productos disponibles'}
@@ -498,7 +514,7 @@ export default async function CategoryPage({
         </div>
 
         {/* PANEL LATERAL (escritorio) */}
-        <aside className="space-y-3 lg:sticky lg:top-24">
+        <aside className={freeFireStore ? 'hidden' : 'space-y-3 lg:sticky lg:top-24'}>
           <div className="side-panel p-5">
             <h3 className="text-sm font-extrabold text-white">Cómo comprar en {category.name}</h3>
             <ol className="mt-3 space-y-2.5">

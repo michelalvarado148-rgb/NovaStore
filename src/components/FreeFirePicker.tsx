@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { addToCartAction } from '@/app/actions/cart';
 import { formatPEN } from '@/lib/format';
@@ -16,7 +17,7 @@ export type FreeFireItem = {
 
 const AMOUNT_PATTERN = /(\d[\d.,]*)\s*(?:\+\s*(\d[\d.,]*))?\s*(?:diamantes?|diamonds?)/i;
 
-/** Cantidad de diamantes que muestra la tarjeta, tomada del nombre del producto. */
+/** Cantidad de diamantes que muestra la fila, tomada del nombre del producto. */
 function parseAmount(name: string): { main: string; bonus: string | null } | null {
   const match = name.match(AMOUNT_PATTERN);
   if (match) return { main: match[1], bonus: match[2] ?? null };
@@ -25,8 +26,16 @@ function parseAmount(name: string): { main: string; bonus: string | null } | nul
 
 function CheckMark() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.6" aria-hidden="true">
       <path d="M4 12.5l5 5L20 6.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function BackIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
+      <path d="M15 5l-7 7 7 7" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -50,15 +59,48 @@ function GiftIcon() {
   );
 }
 
-function PackageCard({
+function IdIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
+      <rect x="3" y="5" width="18" height="14" rx="3" />
+      <circle cx="9" cy="11" r="2.1" />
+      <path d="M5.9 16.1c.6-1.6 1.8-2.4 3.1-2.4s2.5.8 3.1 2.4" strokeLinecap="round" />
+      <path d="M15.4 10.6h3.2M15.4 13.6h3.2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** Personaje decorativo dorado del encabezado (vector propio, sin imágenes externas). */
+function CharacterArt() {
+  return (
+    <svg className="ffx-hero-char" viewBox="0 0 100 132" aria-hidden="true">
+      <defs>
+        <linearGradient id="ffxCharGold" x1="0" y1="0" x2="0.35" y2="1">
+          <stop offset="0%" stopColor="#fff6d5" />
+          <stop offset="42%" stopColor="#f6c94a" />
+          <stop offset="100%" stopColor="#8a5b06" />
+        </linearGradient>
+      </defs>
+      <path d="M4 132c3-22 18-34 46-34s43 12 46 34z" fill="url(#ffxCharGold)" opacity="0.92" />
+      <path d="M41 86h18v14H41z" fill="url(#ffxCharGold)" opacity="0.85" />
+      <path d="M50 8c15 0 25 11 25 27 0 15-10 27-25 31-15-4-25-16-25-31C25 19 35 8 50 8z" fill="url(#ffxCharGold)" />
+      <path d="M31 39h38l-2 9c-6 3-11 4-17 4s-11-1-17-4z" fill="#0a0a0d" opacity="0.88" />
+      <path d="M23 34c0-14 12-23 27-23s27 9 27 23" fill="none" stroke="url(#ffxCharGold)" strokeWidth="4.5" strokeLinecap="round" />
+      <rect x="15" y="31" width="9" height="17" rx="4.5" fill="url(#ffxCharGold)" />
+      <rect x="76" y="31" width="9" height="17" rx="4.5" fill="url(#ffxCharGold)" />
+      <path d="M50 108l6 7-6 7-6-7z" fill="#0a0a0d" opacity="0.75" />
+    </svg>
+  );
+}
+
+/** Fila horizontal: imagen pequeña, nombre, precio y selector circular. */
+function Row({
   item,
   selected,
-  index,
   onSelect,
 }: {
   item: FreeFireItem;
   selected: boolean;
-  index: number;
   onSelect: (id: number) => void;
 }) {
   const soldOut = item.stock !== null && item.stock <= 0;
@@ -70,59 +112,57 @@ function PackageCard({
       onClick={() => onSelect(item.id)}
       aria-pressed={selected}
       disabled={soldOut}
-      className={`ffx-card${selected ? ' is-selected' : ''}${soldOut ? ' is-sold' : ''}`}
-      style={{ animationDelay: `${Math.min(index, 12) * 30}ms` }}
+      className={`ffx-row${selected ? ' is-selected' : ''}${soldOut ? ' is-sold' : ''}`}
     >
-      {selected ? (
-        <span className="ffx-check" aria-hidden="true">
-          <CheckMark />
-        </span>
-      ) : null}
-      {item.discountPercent > 0 ? <span className="ffx-off">-{item.discountPercent}%</span> : null}
-
-      <span className="ffx-media">
+      <span className="ffx-row-media">
         {item.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={item.imageUrl} alt="" loading="lazy" />
         ) : (
-          <span className="ffx-media-fallback">
-            <DiamondIcon />
-          </span>
+          <DiamondIcon />
         )}
       </span>
 
-      {amount ? (
-        <span className="ffx-amount">
-          {amount.main}
-          <span className="ffx-unit">diamantes</span>
-          {amount.bonus ? <span className="ffx-bonus">+{amount.bonus} gratis</span> : null}
+      <span className="ffx-row-body">
+        <span className="ffx-row-name">{item.name}</span>
+        <span className="ffx-row-meta">
+          {amount ? (
+            <>
+              {amount.main} diamantes
+              {amount.bonus ? <span className="ffx-row-bonus">+{amount.bonus} gratis</span> : null}
+            </>
+          ) : (
+            <span>Producto digital</span>
+          )}
+          {item.discountPercent > 0 ? (
+            <span className="ffx-row-off">-{item.discountPercent}%</span>
+          ) : null}
         </span>
-      ) : null}
-
-      <span className="ffx-name">{item.name}</span>
-
-      <span className="ffx-price-row">
-        <span className="ffx-price">{formatPEN(item.priceCents)}</span>
-        {item.comparePriceCents && item.comparePriceCents > item.priceCents ? (
-          <span className="ffx-compare">{formatPEN(item.comparePriceCents)}</span>
-        ) : null}
       </span>
 
-      {soldOut ? <span className="ffx-sold">Agotado</span> : null}
+      <span className="ffx-row-price">
+        {item.comparePriceCents && item.comparePriceCents > item.priceCents ? (
+          <span className="ffx-row-compare">{formatPEN(item.comparePriceCents)}</span>
+        ) : null}
+        <span className="ffx-row-amount">{formatPEN(item.priceCents)}</span>
+        {soldOut ? <span className="ffx-row-sold">Agotado</span> : null}
+      </span>
+
+      <span className="ffx-radio" aria-hidden="true">
+        {selected ? <CheckMark /> : null}
+      </span>
     </button>
   );
 }
 
-function Group({
+function Section({
   title,
-  subtitle,
   icon,
   items,
   selectedId,
   onSelect,
 }: {
   title: string;
-  subtitle: string;
   icon: React.ReactNode;
   items: FreeFireItem[];
   selectedId: number | null;
@@ -130,25 +170,19 @@ function Group({
 }) {
   if (items.length === 0) return null;
   return (
-    <section>
-      <div className="ffx-head">
-        <div className="ffx-head-left">
-          <span className="ffx-icon">{icon}</span>
-          <div className="min-w-0">
-            <h2 className="ffx-title">{title}</h2>
-            <p className="ffx-sub">{subtitle}</p>
-          </div>
-        </div>
-        <span className="ffx-count">
+    <section className="ffx-sec">
+      <div className="ffx-sec-head">
+        <span className="ffx-sec-icon">{icon}</span>
+        <h2 className="ffx-sec-title">{title}</h2>
+        <span className="ffx-sec-count">
           {items.length} {items.length === 1 ? 'opción' : 'opciones'}
         </span>
       </div>
-      <div className="ffx-grid">
-        {items.map((item, index) => (
-          <PackageCard
+      <div className="ffx-rows">
+        {items.map((item) => (
+          <Row
             key={item.id}
             item={item}
-            index={index}
             selected={item.id === selectedId}
             onSelect={onSelect}
           />
@@ -159,9 +193,9 @@ function Group({
 }
 
 /**
- * Sección de Free Fire: DIAMANTES y EXTRAS.
+ * Pantalla de compra de Free Fire.
  *
- * La selección ocurre en la misma pantalla (ninguna tarjeta abre el detalle del
+ * La selección ocurre en esta misma pantalla (ninguna fila abre el detalle del
  * producto) y la compra sigue usando la acción del carrito de siempre, que
  * valida el ID del jugador y el stock en el servidor.
  */
@@ -193,38 +227,56 @@ export default function FreeFirePicker({
     () => [...diamonds, ...extras].find((item) => item.id === selectedId) ?? null,
     [diamonds, extras, selectedId],
   );
-  const selectedIsDiamond = selected ? diamonds.some((item) => item.id === selected.id) : false;
   const digits = playerId.replace(/[^0-9]/g, '');
   const idReady = digits.length >= idMin;
 
-  const summary = selected ? (
-    <div className="ffx-summary">
-      <div className="ffx-summary-head">
-        <span className="ffx-thumb">
-          {selected.imageUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={selected.imageUrl} alt="" loading="lazy" />
-          ) : (
+  return (
+    <div className="ffx-page">
+      {/* ENCABEZADO */}
+      <header className="ffx-hero">
+        <Link href={backPath} className="ffx-back" aria-label="Volver a la categoría anterior">
+          <BackIcon />
+        </Link>
+        <div className="ffx-brand">
+          <span className="ffx-mark">
             <DiamondIcon />
-          )}
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="ffx-label">Tu selección</p>
-          <p className="ffx-sel-name">{selected.name}</p>
-          <p className="ffx-sel-price">{formatPEN(selected.priceCents)}</p>
-          <p className="mt-0.5 text-[0.66rem] text-slate-400">
-            Toca otra tarjeta para cambiar tu selección.
-          </p>
+          </span>
+          <span className="ffx-brand-text">
+            <span className="ffx-brand-title">FREE FIRE</span>
+            <span className="ffx-brand-sub">Recargas y extras</span>
+          </span>
         </div>
-      </div>
+        <CharacterArt />
+      </header>
 
-      <form action={addToCartAction} className="ffx-form">
-        <input type="hidden" name="product_id" value={selected.id} />
+      {/* DIAMANTES */}
+      <Section
+        title="DIAMANTES"
+        icon={<DiamondIcon />}
+        items={diamonds}
+        selectedId={selectedId}
+        onSelect={setSelectedId}
+      />
+
+      {/* EXTRAS */}
+      <Section
+        title="EXTRAS"
+        icon={<GiftIcon />}
+        items={extras}
+        selectedId={selectedId}
+        onSelect={setSelectedId}
+      />
+
+      <form action={addToCartAction} className="ffx-buy">
+        <input type="hidden" name="product_id" value={selected ? selected.id : ''} />
         <input type="hidden" name="quantity" value={1} />
         <input type="hidden" name="back" value={backPath} />
-        <div>
-          <label htmlFor="ffx_player_id" className="label">
-            {fieldLabel} <span className="text-amber-300">*</span>
+
+        {/* ID DEL JUGADOR */}
+        <div className="ffx-idbox">
+          <label htmlFor="ffx_player_id" className="ffx-idbox-title">
+            <IdIcon />
+            Ingresa tu ID de Free Fire
           </label>
           <input
             id="ffx_player_id"
@@ -239,51 +291,41 @@ export default function FreeFirePicker({
             value={playerId}
             onChange={(event) => setPlayerId(event.target.value.replace(/[^0-9]/g, ''))}
             placeholder={fieldPlaceholder}
-            className="input"
+            aria-label={fieldLabel}
             aria-describedby="ffx_player_id_hint"
+            className="ffx-input"
           />
           <p id="ffx_player_id_hint" className="ffx-hint">
-            {idReady
-              ? fieldHint
-              : `Ingresa tu ${fieldLabel} (mínimo ${idMin} dígitos) para continuar.`}
+            {idReady ? fieldHint : `Escribe tu ${fieldLabel} (mínimo ${idMin} dígitos) para continuar.`}
           </p>
         </div>
-        <button type="submit" className="btn btn-primary w-full" disabled={!idReady}>
-          Continuar con la compra · {formatPEN(selected.priceCents)}
+
+        {/* RESUMEN DE COMPRA */}
+        <div className={`ffx-sum${selected ? '' : ' is-empty'}`} aria-live="polite">
+          <span className="ffx-thumb">
+            {selected?.imageUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={selected.imageUrl} alt="" loading="lazy" />
+            ) : (
+              <DiamondIcon />
+            )}
+          </span>
+          <div className="ffx-sum-body">
+            <p className="ffx-sum-label">Tu selección</p>
+            <p className="ffx-sum-name">{selected ? selected.name : 'Selecciona un paquete'}</p>
+          </div>
+          <div className="ffx-sum-total">
+            <span className="ffx-sum-total-label">Total</span>
+            <span className="ffx-sum-amount">
+              {formatPEN(selected ? selected.priceCents : 0)}
+            </span>
+          </div>
+        </div>
+
+        <button type="submit" className="ffx-cta" disabled={!selected || !idReady}>
+          CONTINUAR CON LA COMPRA »
         </button>
       </form>
-    </div>
-  ) : null;
-
-  return (
-    <div className="ffx-sections">
-      <Group
-        title="Diamantes"
-        subtitle="Recargas directas a tu cuenta de Free Fire"
-        icon={<DiamondIcon />}
-        items={diamonds}
-        selectedId={selectedId}
-        onSelect={setSelectedId}
-      />
-
-      {selectedIsDiamond ? summary : null}
-
-      <Group
-        title="Extras"
-        subtitle="Pases, fragmentos, cajas y membresías"
-        icon={<GiftIcon />}
-        items={extras}
-        selectedId={selectedId}
-        onSelect={setSelectedId}
-      />
-
-      {selected && !selectedIsDiamond ? summary : null}
-
-      {!selected ? (
-        <p className="ffx-empty">
-          Toca un producto para seleccionarlo aquí mismo y continuar con tu ID de Free Fire.
-        </p>
-      ) : null}
     </div>
   );
 }
