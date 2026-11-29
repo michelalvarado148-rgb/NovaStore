@@ -33,6 +33,17 @@ export const BACKUP_VERSION = 1;
 const MIRROR_PREFIX = 'backup:row:';
 const AUTO_PREFIX = 'backup:auto:';
 
+/**
+ * Claves de `settings` que pertenecen al historial de copias y a su
+ * configuración: se replican por separado y NUNCA se restauran desde una copia.
+ */
+const RESERVED_SETTING_PREFIXES = [MIRROR_PREFIX, AUTO_PREFIX] as const;
+
+function isReservedSettingKey(key: unknown): boolean {
+  const text = String(key ?? '');
+  return RESERVED_SETTING_PREFIXES.some((prefix) => text.startsWith(prefix));
+}
+
 /** Tablas que se guardan en cada copia, en orden padre → hijo. */
 export const BACKUP_TABLES = [
   'users',
@@ -113,7 +124,7 @@ export function buildSnapshot(db: Db): BackupSnapshot {
     // incluyen dentro de otra copia ni se pierden al restaurar.
     const query =
       name === 'settings'
-        ? `SELECT * FROM settings WHERE key NOT LIKE '${MIRROR_PREFIX}%'`
+        ? `SELECT * FROM settings WHERE key NOT LIKE '${MIRROR_PREFIX}%' AND key NOT LIKE '${AUTO_PREFIX}%'`
         : `SELECT * FROM ${name}`;
     const rows = db.prepare(query).all() as Row[];
     const blobs = BLOB_COLUMNS[name] ?? [];
@@ -571,17 +582,37 @@ export async function restoreBackup(id: number, adminId: number | null): Promise
         if (rows.length === 0) continue;
         const columns = localColumns(db, name);
         const blobs = BLOB_COLUMNS[name] ?? [];
+        const isSettings = name === 'settings';
         for (const raw of rows) {
           const values: Row = {};
           for (const [key, value] of Object.entries(raw)) {
             if (!columns.includes(key)) continue;
             values[key] = blobs.includes(key) ? decodeValue(value) : value;
           }
+          // El historial de copias y su configuración viven en `settings` con
+          // prefijo reservado: la copia nunca los pisa ni los duplica.
+          if (isSettings && isReservedSettingKey(values.key)) continue;
+          if (isSettings && values.updated_at === undefined) values.updated_at = nowIso();
           const keys = Object.keys(values);
           if (keys.length === 0) continue;
-          db.prepare(
-            `INSERT INTO ${name} (${keys.join(', ')}) VALUES (${keys.map(() => '?').join(', ')})`,
-          ).run(...keys.map((key) => values[key] as never));
+          const placeholders = keys.map(() => '?').join(', ');
+          // UPSERT en lugar de INSERT: si la fila ya existe se actualiza con el
+          // valor de la copia y si no existe se crea. Restaurar dos veces la
+          // misma copia ya no puede fallar por claves repetidas
+          // (settings.key, correos, slugs, números de pedido, códigos…).
+          let statement: string;
+          if (isSettings) {
+            const updatable = keys.filter((column) => column !== 'key');
+            if (updatable.length === 0) continue;
+            statement =
+              `INSERT INTO settings (${keys.join(', ')}) VALUES (${placeholders}) ` +
+              `ON CONFLICT(key) DO UPDATE SET ${updatable
+                .map((column) => `${column} = excluded.${column}`)
+                .join(', ')}`;
+          } else {
+            statement = `INSERT OR REPLACE INTO ${name} (${keys.join(', ')}) VALUES (${placeholders})`;
+          }
+          db.prepare(statement).run(...keys.map((key) => values[key] as never));
           restored += 1;
         }
       }
