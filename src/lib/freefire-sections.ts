@@ -269,7 +269,11 @@ export function addFreeFireSection(
   const root = requireRoot(rootCategoryId);
   if (!root.ok) return root;
 
-  const clean = title.trim().slice(0, MAX_TITLE_LENGTH);
+  const raw = title.trim();
+  if (raw.length > MAX_TITLE_LENGTH) {
+    return { ok: false, error: `El nombre de la sección no puede tener más de ${MAX_TITLE_LENGTH} caracteres.` };
+  }
+  const clean = raw;
   if (clean.length < 2) return { ok: false, error: 'El nombre de la sección es muy corto.' };
 
   const sections = readFreeFireSections(root.rootId);
@@ -301,7 +305,11 @@ export function renameFreeFireSection(
   const root = requireRoot(rootCategoryId);
   if (!root.ok) return root;
 
-  const clean = title.trim().slice(0, MAX_TITLE_LENGTH);
+  const raw = title.trim();
+  if (raw.length > MAX_TITLE_LENGTH) {
+    return { ok: false, error: `El nombre de la sección no puede tener más de ${MAX_TITLE_LENGTH} caracteres.` };
+  }
+  const clean = raw;
   if (clean.length < 2) return { ok: false, error: 'El nombre de la sección es muy corto.' };
 
   const sections = readFreeFireSections(root.rootId);
