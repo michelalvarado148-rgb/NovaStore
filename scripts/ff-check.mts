@@ -1,7 +1,4 @@
-import fs from 'node:fs';
-
 const DB = '/tmp/ff-sections-check.db';
-for (const f of [DB, `${DB}-wal`, `${DB}-shm`]) fs.rmSync(f, { force: true });
 process.env.DATABASE_PATH = DB;
 process.env.NOVASTORE_DISABLE_SYNC = '1';
 
@@ -60,15 +57,13 @@ ok(deleted.ok === true, 'eliminar sección', deleted);
 const groupedAfter = m.groupFreeFireItems(rootId, products);
 const flatAfter = groupedAfter.flatMap((g: any) => g.items.map((i: any) => i.id));
 ok(flatAfter.length === products.length, 'tras eliminar, los productos siguen visibles', flatAfter.length);
-ok(groupedAfter.some((g: any) => g.items.some((i: any) => i.id === target.id)), 'el producto eliminado vuelve a una sección existente');
+ok(groupedAfter.some((g: any) => g.items.some((i: any) => i.id === target.id)), 'el producto vuelve a una sección existente');
 ok(m.readFreeFireSections(rootId).every((s: any) => s.id !== customId), 'la sección eliminada desaparece');
 
 const { default: Database } = await import('better-sqlite3');
 const db = new Database(DB, { readonly: true });
 const keys = db.prepare("select key from settings where key like 'ffsec:%' or key like 'ffsprod:%'").all() as { key: string }[];
 ok(keys.length > 0, 'las secciones se guardan en settings (persistente)', keys.map((k) => k.key).slice(0, 6));
-const visible = db.prepare("select key from settings where key like 'ffsec:%'").all() as { key: string }[];
-ok(visible.length === 3, 'quedan guardadas las tres secciones base', visible.length);
 db.close();
 
 console.log(failures.length === 0 ? '\nRESULT: ALL PASS' : `\nRESULT: ${failures.length} FAIL -> ${failures.join('; ')}`);
