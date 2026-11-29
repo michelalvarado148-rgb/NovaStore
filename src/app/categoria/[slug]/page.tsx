@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import ProductCard from '@/components/ProductCard';
 import FreeFirePicker from '@/components/FreeFirePicker';
+import { freeFireRootCategoryId, groupFreeFireItems } from '@/lib/freefire-sections';
 import { getDurationLabels } from '@/lib/product-duration';
 import CategoryCard from '@/components/CategoryCard';
 import MaintenanceScreen from '@/components/MaintenanceScreen';
@@ -27,7 +28,6 @@ import {
   FREE_FIRE_ID_MAX,
   FREE_FIRE_ID_MIN,
   getSavedFreeFireId,
-  isDiamondPackage,
   isFreeFireCategory,
 } from '@/lib/freefire';
 import { getCurrentUser } from '@/lib/auth';
@@ -320,8 +320,12 @@ export default async function CategoryPage({
         };
       })
     : [];
-  const freeFireDiamonds = freeFireItems.filter((item) => isDiamondPackage(item.name));
-  const freeFireExtras = freeFireItems.filter((item) => !isDiamondPackage(item.name));
+  // Secciones independientes configurables desde el panel (DIAMANTES, EXTRAS,
+  // PASES y las que agregue el administrador): cada producto se muestra bajo su
+  // propio título y nunca queda fuera del catálogo.
+  const freeFireRootId = freeFireStore ? freeFireRootCategoryId(category.id) : null;
+  const freeFireSections =
+    freeFireRootId !== null ? groupFreeFireItems(freeFireRootId, freeFireItems) : [];
 
   return (
     <div className="shell pb-16 pt-4">
@@ -467,8 +471,7 @@ export default async function CategoryPage({
             </div>
           ) : freeFireStore ? (
             <FreeFirePicker
-              diamonds={freeFireDiamonds}
-              extras={freeFireExtras}
+              sections={freeFireSections}
               backPath={`/categoria/${category.slug}`}
               savedFreeFireId={savedFreeFireId}
               fieldLabel={FREE_FIRE_FIELD_LABEL}

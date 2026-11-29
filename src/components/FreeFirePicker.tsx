@@ -15,6 +15,13 @@ export type FreeFireItem = {
   stock: number | null;
 };
 
+/** Sección independiente (DIAMANTES, EXTRAS, PASES, …) con sus productos. */
+export type FreeFireSectionGroup = {
+  id: string;
+  title: string;
+  items: FreeFireItem[];
+};
+
 const AMOUNT_PATTERN = /(\d[\d.,]*)\s*(?:\+\s*(\d[\d.,]*))?\s*(?:diamantes?|diamonds?)/i;
 
 /** Cantidad de diamantes que muestra la fila, tomada del nombre del producto. */
@@ -57,6 +64,37 @@ function GiftIcon() {
       <path d="M12 6.5S10.8 3 8.6 3a2 2 0 0 0 0 3.5H12zM12 6.5S13.2 3 15.4 3a2 2 0 0 1 0 3.5H12z" strokeLinejoin="round" />
     </svg>
   );
+}
+
+function TicketIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path
+        d="M3 8.5a2.5 2.5 0 0 0 0 5v3A1.5 1.5 0 0 0 4.5 18h15a1.5 1.5 0 0 0 1.5-1.5v-3a2.5 2.5 0 0 1 0-5V6a1.5 1.5 0 0 0-1.5-1.5h-15A1.5 1.5 0 0 0 3 6z"
+        strokeLinejoin="round"
+      />
+      <path d="M12 5.5v13" strokeDasharray="2 2.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function LayersIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path d="M12 3l8.5 4.5L12 12 3.5 7.5z" strokeLinejoin="round" />
+      <path d="M3.5 12.5L12 17l8.5-4.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M3.5 17L12 21.5 20.5 17" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** Icono de cada sección según su nombre (también para las que cree el admin). */
+function sectionIcon(section: { id: string; title: string }) {
+  const text = `${section.id} ${section.title}`.toLowerCase();
+  if (/diamant|diamond/.test(text)) return <DiamondIcon />;
+  if (/pase|pass|booyah|membre|suscrip|ticket|vip/.test(text)) return <TicketIcon />;
+  if (/extra|combo|paquete|regalo/.test(text)) return <GiftIcon />;
+  return <LayersIcon />;
 }
 
 function IdIcon() {
@@ -200,8 +238,7 @@ function Section({
  * valida el ID del jugador y el stock en el servidor.
  */
 export default function FreeFirePicker({
-  diamonds,
-  extras,
+  sections,
   backPath,
   savedFreeFireId,
   fieldLabel,
@@ -210,8 +247,7 @@ export default function FreeFirePicker({
   idMin,
   idMax,
 }: {
-  diamonds: FreeFireItem[];
-  extras: FreeFireItem[];
+  sections: FreeFireSectionGroup[];
   backPath: string;
   savedFreeFireId: string;
   fieldLabel: string;
@@ -223,9 +259,10 @@ export default function FreeFirePicker({
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [playerId, setPlayerId] = useState(savedFreeFireId ?? '');
 
+  const allItems = useMemo(() => sections.flatMap((section) => section.items), [sections]);
   const selected = useMemo(
-    () => [...diamonds, ...extras].find((item) => item.id === selectedId) ?? null,
-    [diamonds, extras, selectedId],
+    () => allItems.find((item) => item.id === selectedId) ?? null,
+    [allItems, selectedId],
   );
   const digits = playerId.replace(/[^0-9]/g, '');
   const idReady = digits.length >= idMin;
@@ -249,23 +286,17 @@ export default function FreeFirePicker({
         <CharacterArt />
       </header>
 
-      {/* DIAMANTES */}
-      <Section
-        title="DIAMANTES"
-        icon={<DiamondIcon />}
-        items={diamonds}
-        selectedId={selectedId}
-        onSelect={setSelectedId}
-      />
-
-      {/* EXTRAS */}
-      <Section
-        title="EXTRAS"
-        icon={<GiftIcon />}
-        items={extras}
-        selectedId={selectedId}
-        onSelect={setSelectedId}
-      />
+      {/* SECCIONES INDEPENDIENTES CONFIGURADAS EN EL PANEL */}
+      {sections.map((section) => (
+        <Section
+          key={section.id}
+          title={section.title}
+          icon={sectionIcon(section)}
+          items={section.items}
+          selectedId={selectedId}
+          onSelect={setSelectedId}
+        />
+      ))}
 
       <form action={addToCartAction} className="ffx-buy">
         <input type="hidden" name="product_id" value={selected ? selected.id : ''} />
