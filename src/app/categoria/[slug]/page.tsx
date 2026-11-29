@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import ProductCard from '@/components/ProductCard';
+import RechargePicker from '@/components/RechargePicker';
 import { getDurationLabels } from '@/lib/product-duration';
 import CategoryCard from '@/components/CategoryCard';
 import MaintenanceScreen from '@/components/MaintenanceScreen';
@@ -19,6 +20,16 @@ import {
   type Product,
 } from '@/lib/catalog';
 import { detectCategoryKind, KIND_META, splitBenefits } from '@/lib/category-kind';
+import {
+  FREE_FIRE_FIELD_HINT,
+  FREE_FIRE_FIELD_LABEL,
+  FREE_FIRE_FIELD_PLACEHOLDER,
+  FREE_FIRE_ID_MAX,
+  FREE_FIRE_ID_MIN,
+  getSavedFreeFireId,
+  isFreeFireCategory,
+} from '@/lib/freefire';
+import { getCurrentUser } from '@/lib/auth';
 import { formatPEN } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
@@ -259,10 +270,17 @@ function AppsGrid({ products, offers }: { products: Product[]; offers: Offer[] }
   );
 }
 
-export default async function CategoryPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function CategoryPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ error?: string }>;
+}) {
   if (await isStoreClosed()) return <MaintenanceScreen />;
 
   const { slug } = await params;
+  const { error } = await searchParams;
   const category = getCategoryBySlug(slug);
   if (!category || category.is_active === 0) notFound();
 
@@ -279,6 +297,26 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
   const kind = detectCategoryKind(category, products);
   const meta = KIND_META[kind];
   const minPrice = products.length > 0 ? Math.min(...products.map((p) => p.price_cents)) : null;
+
+  // Recargas de Free Fire: los paquetes se eligen en esta misma página y el
+  // resumen de compra pide el ID de jugador. El resto de categorías no cambia.
+  const freeFireRecharge = kind === 'recharge' && isFreeFireCategory(category.id);
+  const freeFireUser = freeFireRecharge ? await getCurrentUser() : null;
+  const savedFreeFireId = freeFireUser ? getSavedFreeFireId(freeFireUser.id) : '';
+  const rechargePackages = products.map((product) => {
+    const pricing = computePricing(product, offers);
+    return {
+      id: product.id,
+      slug: product.slug,
+      name: product.name,
+      imageUrl: product.image_url ?? null,
+      priceCents: pricing.priceCents,
+      comparePriceCents: pricing.comparePriceCents ?? null,
+      discountPercent: pricing.discountPercent,
+      stock: product.stock,
+      isFeatured: Boolean(product.is_featured),
+    };
+  });
 
   return (
     <div className="shell pb-16 pt-4">
@@ -298,6 +336,12 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
         <span className="text-slate-600">/</span>
         <span className="font-semibold text-sky-200">{category.name}</span>
       </nav>
+
+      {error ? (
+        <p className="mt-3 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+          {error}
+        </p>
+      ) : null}
 
       {/* ENCABEZADO DE LA CATEGORÍA */}
       <section className="hero-banner mt-3 px-5 py-7 sm:px-8 sm:py-9">
@@ -400,6 +444,17 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
                 Explorar catálogo
               </Link>
             </div>
+          ) : freeFireRecharge ? (
+            <RechargePicker
+              packages={rechargePackages}
+              backPath={`/categoria/${category.slug}`}
+              savedFreeFireId={savedFreeFireId}
+              fieldLabel={FREE_FIRE_FIELD_LABEL}
+              fieldHint={FREE_FIRE_FIELD_HINT}
+              fieldPlaceholder={FREE_FIRE_FIELD_PLACEHOLDER}
+              idMin={FREE_FIRE_ID_MIN}
+              idMax={FREE_FIRE_ID_MAX}
+            />
           ) : kind === 'recharge' ? (
             <RechargeGrid products={products} offers={offers} />
           ) : kind === 'passes' ? (
