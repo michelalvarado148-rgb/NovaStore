@@ -8,6 +8,8 @@ type NavItem = {
   label: string;
   matches: (pathname: string) => boolean;
   icon: React.ReactNode;
+  /** Botón central destacado (Añadir saldo): mismo destino, mayor protagonismo. */
+  featured?: boolean;
 };
 
 const iconProps = {
@@ -46,6 +48,20 @@ export default function BottomNav({ cartCount = 0 }: { cartCount?: number }) {
       ),
     },
     {
+      href: '/cuenta/saldo',
+      label: 'Añadir saldo',
+      featured: true,
+      matches: (path) => path.startsWith('/cuenta/saldo'),
+      icon: (
+        <svg viewBox="0 0 24 24" {...iconProps} className="h-[1.45rem] w-[1.45rem]">
+          <path d="M3.5 8.5A2.5 2.5 0 0 1 6 6h11.2A2.3 2.3 0 0 1 19.5 8.3v.7" />
+          <rect x="3.5" y="8.5" width="17" height="9.5" rx="2.5" />
+          <path d="M20.5 11.6h-3.6a2.1 2.1 0 0 0 0 4.2h3.6" />
+          <circle cx="17" cy="13.7" r="0.9" fill="currentColor" stroke="none" />
+        </svg>
+      ),
+    },
+    {
       href: '/carrito',
       label: 'Carrito',
       matches: (path) => path.startsWith('/carrito') || path.startsWith('/checkout'),
@@ -58,22 +74,13 @@ export default function BottomNav({ cartCount = 0 }: { cartCount?: number }) {
       ),
     },
     {
-      href: '/cuenta/saldo',
-      label: 'Añadir saldo',
-      matches: (path) => path.startsWith('/cuenta/saldo'),
-      icon: (
-        <svg viewBox="0 0 24 24" {...iconProps}>
-          <rect x="2.5" y="5" width="19" height="14" rx="2.5" />
-          <path d="M2.5 10h19" />
-          <path d="M6 15h4" />
-        </svg>
-      ),
-    },
-    {
       href: '/cuenta',
       label: 'Cuenta',
       matches: (path) =>
-        (path.startsWith('/cuenta') && !path.startsWith('/cuenta/pedidos')) ||
+        (path === '/cuenta' ||
+          (path.startsWith('/cuenta/') &&
+            !path.startsWith('/cuenta/pedidos') &&
+            !path.startsWith('/cuenta/saldo'))) ||
         path.startsWith('/login') ||
         path.startsWith('/registro'),
       icon: (
@@ -91,10 +98,12 @@ export default function BottomNav({ cartCount = 0 }: { cartCount?: number }) {
         {items.map((item) => {
           const active = item.matches(pathname);
           return (
-            <li key={item.href}>
+            <li key={item.href} className={item.featured ? 'is-featured-cell' : undefined}>
               <Link
                 href={item.href}
-                className={`ns-nav-link ${active ? 'is-active' : ''}`}
+                className={`ns-nav-link ${active ? 'is-active' : ''} ${
+                  item.featured ? 'is-featured' : ''
+                }`}
                 aria-current={active ? 'page' : undefined}
               >
                 <span className="ns-nav-ico">
