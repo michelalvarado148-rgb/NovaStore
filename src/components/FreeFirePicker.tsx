@@ -148,6 +148,15 @@ function Card({
       ? item.comparePriceCents
       : null;
 
+  // Etiqueta de descuento: usa el porcentaje guardado y, si llega en 0,
+  // lo deriva del precio anterior existente. Solo afecta a la presentación.
+  const offPercent =
+    item.discountPercent > 0
+      ? item.discountPercent
+      : compare && compare > item.priceCents
+        ? Math.round((1 - item.priceCents / compare) * 100)
+        : 0;
+
   return (
     <button
       type="button"
@@ -163,9 +172,7 @@ function Card({
         ) : (
           <DiamondIcon />
         )}
-        {item.discountPercent > 0 ? (
-          <span className="ffx-card-off">-{item.discountPercent}%</span>
-        ) : null}
+        {offPercent > 0 ? <span className="ffx-card-off">-{offPercent}%</span> : null}
         {soldOut ? <span className="ffx-card-sold">Agotado</span> : null}
         <span className="ffx-card-radio" aria-hidden="true">
           {selected ? <CheckMark /> : null}
