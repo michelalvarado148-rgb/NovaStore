@@ -5,6 +5,7 @@ import { getCart } from '@/lib/cart';
 import { getPaymentMethods, getSettings } from '@/lib/catalog';
 import { formatPEN } from '@/lib/format';
 import CheckoutPayment from '@/components/CheckoutPayment';
+import { getMethodPaymentCard } from '@/lib/method-payments';
 import CheckoutForm from '@/components/CheckoutForm';
 import ProductDurationBadge from '@/components/ProductDurationBadge';
 import ConfirmOrderButton from '@/components/ConfirmOrderButton';
@@ -28,6 +29,7 @@ export default async function CheckoutPage({
   const cart = await getCart();
   const methods = getPaymentMethods(true);
   const settings = getSettings();
+  const plinCard = getMethodPaymentCard('plin');
   const idempotencyKey = randomUUID();
 
   // Avisos y requisitos configurados para los productos del carrito. Los
@@ -120,6 +122,7 @@ export default async function CheckoutPage({
             methods={methods}
             balanceCents={user.balance_cents}
             totalCents={cart.subtotal_cents}
+            plinCard={plinCard ? { holder: plinCard.holder, phone: plinCard.phone } : null}
           />
         </div>
 

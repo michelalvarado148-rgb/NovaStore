@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { formatPEN } from '@/lib/format';
+import PlinPayCard from '@/components/PlinPayCard';
 
 export type CheckoutMethod = {
   id: number;
@@ -26,10 +27,12 @@ export default function CheckoutPayment({
   methods,
   balanceCents,
   totalCents,
+  plinCard,
 }: {
   methods: CheckoutMethod[];
   balanceCents: number;
   totalCents: number;
+  plinCard?: { holder: string; phone: string } | null;
 }) {
   const hasBalanceMethod = methods.some((method) => method.code === SALDO_CODE);
   const canPayWithBalance = hasBalanceMethod && balanceCents >= totalCents;
@@ -114,6 +117,13 @@ export default function CheckoutPayment({
               </label>
             );
           })}
+          {selected === 'plin' ? (
+            <PlinPayCard
+              holder={plinCard?.holder ?? ''}
+              phone={plinCard?.phone ?? ''}
+              amountCents={totalCents}
+            />
+          ) : null}
           {methods.length === 0 ? (
             <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-200">
               No hay métodos de pago habilitados. Contacta al administrador de la tienda.
