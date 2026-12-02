@@ -482,6 +482,25 @@ export async function saveMethodPaymentAction(formData: FormData) {
   );
 }
 
+export async function savePlinDetailsAction(formData: FormData) {
+  await requireAdmin('/admin/pagos');
+  const result = saveMethodPayment({
+    code: 'plin',
+    holder: String(formData.get('holder') ?? ''),
+    phone: String(formData.get('phone') ?? ''),
+    qrUrl: '',
+  });
+  if (!result.ok) back('/admin/pagos', result.error);
+
+  revalidatePath('/admin/pagos');
+  revalidatePath('/checkout');
+  revalidatePath('/cuenta/saldo');
+  redirect(
+    '/admin/pagos?ok=' +
+      encodeURIComponent('Datos de PLIN actualizados. El cliente ya los ve al confirmar el pedido.'),
+  );
+}
+
 export async function clearMethodQrAction(formData: FormData) {
   await requireAdmin('/admin/qr-pago');
   clearMethodQr(String(formData.get('code') ?? ''));
