@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import ProductCard from '@/components/ProductCard';
 import FreeFirePicker from '@/components/FreeFirePicker';
+import VirtualNumbersPicker from '@/components/VirtualNumbersPicker';
 import { freeFireRootCategoryId, groupFreeFireItems } from '@/lib/freefire-sections';
 import { getDurationLabels } from '@/lib/product-duration';
 import CategoryCard from '@/components/CategoryCard';
@@ -21,6 +22,7 @@ import {
   type Product,
 } from '@/lib/catalog';
 import { detectCategoryKind, KIND_META, splitBenefits } from '@/lib/category-kind';
+import { detectCountry, detectService } from '@/lib/countries';
 import {
   FREE_FIRE_FIELD_HINT,
   FREE_FIRE_FIELD_LABEL,
@@ -173,51 +175,6 @@ function PassesGrid({ products, offers }: { products: Product[]; offers: Offer[]
   );
 }
 
-/** Números virtuales: filas con país/servicio y precio. */
-function NumbersList({ products, offers }: { products: Product[]; offers: Offer[] }) {
-  return (
-    <div className="space-y-2">
-      {products.map((product, index) => {
-        const pricing = computePricing(product, offers);
-        const tags = splitBenefits(product.description, 2);
-        return (
-          <Link
-            key={product.id}
-            href={`/producto/${product.slug}`}
-            className="row-card animate-fade-up"
-            style={{ animationDelay: `${Math.min(index, 10) * 45}ms` }}
-          >
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-sky-400/25 bg-sky-500/10 text-lg">
-              🌐
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-bold text-white">{product.name}</p>
-              <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                {tags.length > 0 ? (
-                  tags.map((tag) => (
-                    <span key={tag} className="chip !px-2 !py-0.5 !text-[0.6rem]">
-                      {tag}
-                    </span>
-                  ))
-                ) : (
-                  <span className="text-[0.66rem] text-slate-400">Número virtual</span>
-                )}
-              </div>
-            </div>
-            <div className="shrink-0 text-right">
-              <p className="text-sm font-black text-white">{formatPEN(pricing.priceCents)}</p>
-              <StockLine product={product} />
-            </div>
-            <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-slate-500" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M9 6l6 6-6 6" />
-            </svg>
-          </Link>
-        );
-      })}
-    </div>
-  );
-}
-
 /** Apps y software: tarjetas con icono y características. */
 function AppsGrid({ products, offers }: { products: Product[]; offers: Offer[] }) {
   return (
@@ -323,6 +280,29 @@ export default async function CategoryPage({
   // Secciones independientes configurables desde el panel (DIAMANTES, EXTRAS,
   // PASES y las que agregue el administrador): cada producto se muestra bajo su
   // propio título y nunca queda fuera del catálogo.
+  // Números virtuales: tarjetas de país con bandera, precio y stock real. Se
+  // eligen en esta misma pantalla (sin ficha intermedia) y la compra usa el
+  // flujo de carrito de siempre.
+  const numbersStore = kind === 'numbers';
+  const numberItems = numbersStore
+    ? products.map((product) => {
+        const pricing = computePricing(product, offers);
+        const country = detectCountry(product.name);
+        return {
+          id: product.id,
+          name: product.name,
+          imageUrl: product.image_url ?? null,
+          priceCents: pricing.priceCents,
+          comparePriceCents: pricing.comparePriceCents ?? null,
+          discountPercent: pricing.discountPercent,
+          stock: product.stock,
+          country: country.name,
+          flag: country.flag,
+          service: detectService(product.name, product.description ?? ''),
+        };
+      })
+    : [];
+
   const freeFireRootId = freeFireStore ? freeFireRootCategoryId(category.id) : null;
   const freeFireSections =
     freeFireRootId !== null ? groupFreeFireItems(freeFireRootId, freeFireItems) : [];
@@ -358,7 +338,9 @@ export default async function CategoryPage({
 
       {/* ENCABEZADO DE LA CATEGORÍA */}
       <section
-        className={`hero-banner mt-3 px-5 py-7 sm:px-8 sm:py-9${freeFireStore ? ' hidden' : ''}`}
+        className={`hero-banner mt-3 px-5 py-7 sm:px-8 sm:py-9${
+          freeFireStore || numbersStore ? ' hidden' : ''
+        }`}
       >
         {category.image_url ? (
           <div className="slide-art">
@@ -434,7 +416,7 @@ export default async function CategoryPage({
       {/* CONTENIDO PRINCIPAL + PANEL LATERAL */}
       <section
         className={
-          freeFireStore
+          freeFireStore || numbersStore
             ? 'mt-4'
             : 'mt-7 grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start'
         }
@@ -442,7 +424,7 @@ export default async function CategoryPage({
         <div className="min-w-0">
           <div
             className={`mb-3 flex flex-wrap items-end justify-between gap-2${
-              freeFireStore ? ' hidden' : ''
+              freeFireStore || numbersStore ? ' hidden' : ''
             }`}
           >
             <div>
@@ -484,8 +466,15 @@ export default async function CategoryPage({
             <RechargeGrid products={products} offers={offers} />
           ) : kind === 'passes' ? (
             <PassesGrid products={products} offers={offers} />
-          ) : kind === 'numbers' ? (
-            <NumbersList products={products} offers={offers} />
+          ) : numbersStore ? (
+            <VirtualNumbersPicker
+              items={numberItems}
+              backPath={parent ? `/categoria/${parent.slug}` : '/'}
+              description={
+                category.description ||
+                'Números de más de 40 países para verificar WhatsApp, Telegram, SMS y más. Elige tu país y recibe tu número con su código de verificación.'
+              }
+            />
           ) : kind === 'apps' ? (
             <AppsGrid products={products} offers={offers} />
           ) : kind === 'streaming' ? (
@@ -517,7 +506,11 @@ export default async function CategoryPage({
         </div>
 
         {/* PANEL LATERAL (escritorio) */}
-        <aside className={freeFireStore ? 'hidden' : 'space-y-3 lg:sticky lg:top-24'}>
+        <aside
+          className={
+            freeFireStore || numbersStore ? 'hidden' : 'space-y-3 lg:sticky lg:top-24'
+          }
+        >
           <div className="side-panel p-5">
             <h3 className="text-sm font-extrabold text-white">Cómo comprar en {category.name}</h3>
             <ol className="mt-3 space-y-2.5">
