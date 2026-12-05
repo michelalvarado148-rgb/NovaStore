@@ -140,13 +140,16 @@ export async function ensureCartId(): Promise<number> {
 function rawLines(cartId: number): RawLine[] {
   return getDb()
     .prepare(
-      `SELECT ci.id AS item_id, ci.quantity, ci.product_id, ci.variant_id,
+      `SELECT ci.id AS item_id, ci.quantity, ci.product_id, ci.variant_id, ci.option_id,
               p.name, p.slug, p.image_url, p.price_cents, p.compare_price_cents,
               p.category_id, p.is_active, p.stock AS product_stock,
-              v.name AS variant_name, v.price_cents AS variant_price, v.stock AS variant_stock
+              v.name AS variant_name, v.price_cents AS variant_price, v.stock AS variant_stock,
+              o.name AS option_name, o.price_cents AS option_price,
+              o.compare_price_cents AS option_compare_price, o.image_url AS option_image
          FROM cart_items ci
          JOIN products p ON p.id = ci.product_id
          LEFT JOIN product_variants v ON v.id = ci.variant_id
+         LEFT JOIN product_options o ON o.id = ci.option_id
         WHERE ci.cart_id = ?
         ORDER BY ci.id ASC`,
     )
@@ -160,30 +163,49 @@ export function buildCartDetail(cartId: number | null, offers?: Offer[]): CartDe
   let subtotal = 0;
   let savings = 0;
 
-  const raws = rawLines(cartId);
+  const raws = rawLines(cartId) as (RawLine & {
+    option_id: number | null;
+    option_name: string | null;
+    option_price: number | null;
+    option_compare_price: number | null;
+    option_image: string | null;
+  })[];
   const qtyConfigs = readQtyConfigs(raws.map((raw) => raw.product_id));
   const durationLabels = getDurationLabels(raws.map((raw) => raw.product_id));
 
   for (const raw of raws) {
     const qtyConfig = qtyConfigs.get(raw.product_id) ?? DEFAULT_QTY_CONFIG;
-    const pricing = computePricing(
-      {
-        id: raw.product_id,
-        category_id: raw.category_id,
-        price_cents: raw.variant_price ?? raw.price_cents,
-        compare_price_cents: raw.compare_price_cents,
-      },
-      activeOffers,
-    );
-    const unit = pricing.priceCents;
-    const compare = pricing.comparePriceCents ?? unit;
+    // Con opción interna el precio es exactamente el de la opción elegida.
+    const usingOption = raw.option_id !== null && raw.option_price !== null;
+    const pricing = usingOption
+      ? null
+      : computePricing(
+          {
+            id: raw.product_id,
+            category_id: raw.category_id,
+            price_cents: raw.variant_price ?? raw.price_cents,
+            compare_price_cents: raw.compare_price_cents,
+          },
+          activeOffers,
+        );
+    const unit = usingOption ? (raw.option_price as number) : pricing!.priceCents;
+    const compare = usingOption
+      ? (raw.option_compare_price ?? unit)
+      : (pricing!.comparePriceCents ?? unit);
+    const discountPercent = usingOption
+      ? compare > unit
+        ? Math.round(((compare - unit) / compare) * 100)
+        : 0
+      : pricing!.discountPercent;
+    // La cantidad personalizada no aplica a opciones internas.
+    const customQty = qtyConfig.enabled && !usingOption;
     // Con cantidad personalizada el precio corresponde a la base configurada
     // (por unidad, por 100 o por 1000), así que el total se recalcula aquí.
-    const lineTotal = qtyConfig.enabled
+    const lineTotal = customQty
       ? totalCentsFor(unit, raw.quantity, qtyConfig)
       : unit * raw.quantity;
     subtotal += lineTotal;
-    savings += qtyConfig.enabled
+    savings += customQty
       ? Math.max(0, totalCentsFor(compare, raw.quantity, qtyConfig) - lineTotal)
       : Math.max(0, compare - unit) * raw.quantity;
 
@@ -191,19 +213,21 @@ export function buildCartDetail(cartId: number | null, offers?: Offer[]): CartDe
       item_id: raw.item_id,
       product_id: raw.product_id,
       variant_id: raw.variant_id,
+      option_id: raw.option_id,
+      option_name: raw.option_name,
       name: raw.name,
       slug: raw.slug,
-      image_url: raw.image_url,
+      image_url: raw.option_image ?? raw.image_url,
       variant_name: raw.variant_name,
       duration: durationLabels.get(raw.product_id) ?? null,
       unit_price_cents: unit,
-      compare_price_cents: pricing.comparePriceCents,
-      discount_percent: pricing.discountPercent,
+      compare_price_cents: usingOption ? raw.option_compare_price : pricing!.comparePriceCents,
+      discount_percent: discountPercent,
       quantity: raw.quantity,
       line_total_cents: lineTotal,
       stock: raw.variant_stock !== null ? raw.variant_stock : raw.product_stock,
       is_active: raw.is_active,
-      custom_qty: qtyConfig.enabled,
+      custom_qty: customQty,
       qty_basis: qtyConfig.basis,
       qty_min: qtyConfig.min,
       qty_max: qtyConfig.max,
