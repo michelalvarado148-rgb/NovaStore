@@ -52,6 +52,8 @@ export type OrderItem = {
   variant_id: number | null;
   product_name: string;
   variant_name: string | null;
+  option_id: number | null;
+  option_name: string | null;
   unit_price_cents: number;
   quantity: number;
   line_total_cents: number;
@@ -213,9 +215,9 @@ export function placeOrder(input: PlaceOrderInput): PlaceOrderResult {
     const orderId = Number(info.lastInsertRowid);
 
     const insertItem = db.prepare(
-      `INSERT INTO order_items (order_id, product_id, variant_id, product_name, variant_name,
-         unit_price_cents, quantity, line_total_cents)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO order_items (order_id, product_id, variant_id, option_id, product_name,
+         variant_name, option_name, unit_price_cents, quantity, line_total_cents)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
     const decrementProduct = db.prepare(
       'UPDATE products SET stock = stock - ?, sold_count = sold_count + ?, updated_at = ? WHERE id = ? AND stock IS NOT NULL',
@@ -232,8 +234,10 @@ export function placeOrder(input: PlaceOrderInput): PlaceOrderResult {
         orderId,
         line.product_id,
         line.variant_id,
+        line.option_id,
         line.name,
         line.variant_name,
+        line.option_name,
         line.unit_price_cents,
         line.quantity,
         line.line_total_cents,
