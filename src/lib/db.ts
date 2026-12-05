@@ -73,6 +73,8 @@ CREATE TABLE IF NOT EXISTS products (
   is_active INTEGER NOT NULL DEFAULT 1,
   is_featured INTEGER NOT NULL DEFAULT 0,
   sold_count INTEGER NOT NULL DEFAULT 0,
+  -- 1 = el producto se vende eligiendo una de sus opciones internas.
+  has_options INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
@@ -88,6 +90,20 @@ CREATE TABLE IF NOT EXISTS product_variants (
   is_active INTEGER NOT NULL DEFAULT 1
 );
 CREATE INDEX IF NOT EXISTS idx_variants_product ON product_variants(product_id);
+
+-- Opciones internas de un producto (ej.: «30 Fragmentos», «100 Fragmentos»).
+-- Cada opción tiene su propio precio, precio anterior e imagen opcionales.
+CREATE TABLE IF NOT EXISTS product_options (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  price_cents INTEGER NOT NULL CHECK (price_cents >= 0),
+  compare_price_cents INTEGER,
+  image_url TEXT,
+  position INTEGER NOT NULL DEFAULT 0,
+  is_active INTEGER NOT NULL DEFAULT 1
+);
+CREATE INDEX IF NOT EXISTS idx_options_product ON product_options(product_id);
 
 CREATE TABLE IF NOT EXISTS offers (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -115,11 +131,12 @@ CREATE TABLE IF NOT EXISTS cart_items (
   cart_id INTEGER NOT NULL REFERENCES carts(id) ON DELETE CASCADE,
   product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
   variant_id INTEGER REFERENCES product_variants(id) ON DELETE CASCADE,
+  option_id INTEGER REFERENCES product_options(id) ON DELETE CASCADE,
   quantity INTEGER NOT NULL CHECK (quantity > 0),
   created_at TEXT NOT NULL
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_cart_items_unique
-  ON cart_items(cart_id, product_id, IFNULL(variant_id, 0));
+  ON cart_items(cart_id, product_id, IFNULL(variant_id, 0), IFNULL(option_id, 0));
 
 CREATE TABLE IF NOT EXISTS orders (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -153,6 +170,8 @@ CREATE TABLE IF NOT EXISTS order_items (
   variant_id INTEGER REFERENCES product_variants(id) ON DELETE SET NULL,
   product_name TEXT NOT NULL,
   variant_name TEXT,
+  option_id INTEGER REFERENCES product_options(id) ON DELETE SET NULL,
+  option_name TEXT,
   unit_price_cents INTEGER NOT NULL,
   quantity INTEGER NOT NULL CHECK (quantity > 0),
   line_total_cents INTEGER NOT NULL
@@ -304,6 +323,43 @@ function migrate(db: Db) {
     db.exec('ALTER TABLE users ADD COLUMN address TEXT');
   }
   db.exec("UPDATE users SET updated_at = created_at WHERE updated_at = '' OR updated_at IS NULL");
+
+  // Opciones internas de producto: se añaden a bases creadas antes de existir.
+  const productColumns = db.prepare('PRAGMA table_info(products)').all() as { name: string }[];
+  if (!productColumns.some((column) => column.name === 'has_options')) {
+    db.exec('ALTER TABLE products ADD COLUMN has_options INTEGER NOT NULL DEFAULT 0');
+  }
+
+  const cartColumns = db.prepare('PRAGMA table_info(cart_items)').all() as { name: string }[];
+  if (!cartColumns.some((column) => column.name === 'option_id')) {
+    db.exec('ALTER TABLE cart_items ADD COLUMN option_id INTEGER REFERENCES product_options(id) ON DELETE CASCADE');
+  }
+  // El índice único debe distinguir también la opción elegida, para que un mismo
+  // producto pueda estar en el carrito con dos opciones distintas.
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS product_options (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+      name TEXT NOT NULL,
+      price_cents INTEGER NOT NULL CHECK (price_cents >= 0),
+      compare_price_cents INTEGER,
+      image_url TEXT,
+      position INTEGER NOT NULL DEFAULT 0,
+      is_active INTEGER NOT NULL DEFAULT 1
+    );
+    CREATE INDEX IF NOT EXISTS idx_options_product ON product_options(product_id);
+    DROP INDEX IF EXISTS idx_cart_items_unique;
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_cart_items_unique
+      ON cart_items(cart_id, product_id, IFNULL(variant_id, 0), IFNULL(option_id, 0));
+  `);
+
+  const orderItemColumns = db.prepare('PRAGMA table_info(order_items)').all() as { name: string }[];
+  if (!orderItemColumns.some((column) => column.name === 'option_id')) {
+    db.exec('ALTER TABLE order_items ADD COLUMN option_id INTEGER REFERENCES product_options(id) ON DELETE SET NULL');
+  }
+  if (!orderItemColumns.some((column) => column.name === 'option_name')) {
+    db.exec('ALTER TABLE order_items ADD COLUMN option_name TEXT');
+  }
 }
 
 declare global {
