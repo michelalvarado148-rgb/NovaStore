@@ -6,6 +6,7 @@ import { getProductNoticeConfig } from '@/lib/product-notice';
 import { readDuration } from '@/lib/product-duration';
 import { getVariants } from '@/lib/catalog';
 import { readQtyConfig } from '@/lib/custom-quantity';
+import { getProductOptions } from '@/lib/product-options';
 import { getDb } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
@@ -42,6 +43,14 @@ export default async function EditProductPage({
         notice={getProductNoticeConfig(product.id)}
         qtyConfig={readQtyConfig(product.id)}
         duration={readDuration(product.id)}
+        options={getProductOptions(product.id, true).map((option) => ({
+          id: option.id,
+          name: option.name,
+          price_cents: option.price_cents,
+          compare_price_cents: option.compare_price_cents,
+          image_url: option.image_url,
+        }))}
+        optionsEnabled={product.has_options === 1}
       />
     </div>
   );
