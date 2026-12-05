@@ -5,7 +5,6 @@ import { getCart } from '@/lib/cart';
 import { getPaymentMethods, getSettings } from '@/lib/catalog';
 import { formatPEN } from '@/lib/format';
 import CheckoutPayment from '@/components/CheckoutPayment';
-import { getMethodPaymentCard } from '@/lib/method-payments';
 import CheckoutForm from '@/components/CheckoutForm';
 import ProductDurationBadge from '@/components/ProductDurationBadge';
 import ConfirmOrderButton from '@/components/ConfirmOrderButton';
@@ -27,9 +26,12 @@ export default async function CheckoutPage({
   const user = await requireUser('/checkout');
   const { error } = await searchParams;
   const cart = await getCart();
-  const methods = getPaymentMethods(true);
+  // El checkout cobra únicamente con el saldo NovaStore: no hay métodos externos
+  // ni comprobante. Las recargas (Yape, Plin, tarjeta) siguen en «Añadir saldo».
+  const saldoMethod =
+    getPaymentMethods(true).find((method) => method.code === 'saldo') ?? null;
+  const canPayWithBalance = Boolean(saldoMethod) && user.balance_cents >= cart.subtotal_cents;
   const settings = getSettings();
-  const plinCard = getMethodPaymentCard('plin');
   const idempotencyKey = randomUUID();
 
   // Avisos y requisitos configurados para los productos del carrito. Los
@@ -56,9 +58,8 @@ export default async function CheckoutPage({
     <div className="shell py-8">
       <h1 className="text-2xl font-black tracking-tight sm:text-3xl">Confirmar pedido</h1>
       <p className="muted mt-1 text-sm">
-        Completa tus datos y elige cómo pagar: con tu saldo NovaStore se cobra al instante y sin
-        comprobante; con un método externo, un administrador verificará tu pago antes de entregar el
-        producto.
+        Completa tus datos y confirma el pedido con tu saldo NovaStore: se descuenta al instante, sin
+        comprobante ni pago adicional.
       </p>
 
       {error ? (
@@ -119,10 +120,9 @@ export default async function CheckoutPage({
           </section>
 
           <CheckoutPayment
-            methods={methods}
+            method={saldoMethod}
             balanceCents={user.balance_cents}
             totalCents={cart.subtotal_cents}
-            plinCard={plinCard ? { holder: plinCard.holder, phone: plinCard.phone } : null}
           />
         </div>
 
@@ -179,15 +179,15 @@ export default async function CheckoutPage({
             </p>
           ) : null}
 
-          <ConfirmOrderButton disabled={methods.length === 0} />
+          <ConfirmOrderButton disabled={!canPayWithBalance} />
           <Link href="/carrito" className="btn btn-ghost mt-2 w-full">Volver al carrito</Link>
           <Link href="/cuenta/saldo" className="btn btn-ghost mt-2 w-full">Añadir saldo</Link>
 
           <p className="mt-3 text-[0.7rem] leading-relaxed text-slate-500">
-            Con pago por saldo el pedido se cobra y registra al instante. Con métodos externos el
-            pedido queda <strong className="text-slate-300">pendiente</strong> hasta que el
-            administrador verifique el comprobante. Soporte:{' '}
-            {settings.contact_email || 'contacto de la tienda'}.
+            El pedido se cobra y registra al instante con tu saldo NovaStore. Si no tienes saldo
+            suficiente, recárgalo en{' '}
+            <strong className="text-slate-300">Añadir saldo</strong> y vuelve para confirmar.
+            Soporte: {settings.contact_email || 'contacto de la tienda'}.
           </p>
         </aside>
       </CheckoutForm>
