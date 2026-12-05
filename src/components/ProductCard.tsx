@@ -2,6 +2,15 @@ import Link from 'next/link';
 import { computePricing, type Offer, type Product } from '@/lib/catalog';
 import { formatPEN } from '@/lib/format';
 import ProductDurationBadge from '@/components/ProductDurationBadge';
+import ProductOptionsModal from '@/components/ProductOptionsModal';
+import { getProductOptions } from '@/lib/product-options';
+import {
+  FREE_FIRE_FIELD_HINT,
+  FREE_FIRE_FIELD_PLACEHOLDER,
+  FREE_FIRE_ID_MAX,
+  FREE_FIRE_ID_MIN,
+  isFreeFireProduct,
+} from '@/lib/freefire';
 
 function StockBadge({ stock }: { stock: number | null }) {
   if (stock === null) {
@@ -59,6 +68,56 @@ export default function ProductCard({
   const soldOut = product.stock !== null && product.stock <= 0;
   const href = `/producto/${product.slug}`;
   const delay = { animationDelay: `${Math.min(index, 8) * 60}ms` };
+
+  // Productos con opciones internas: el catálogo muestra SELECCIONAR y abre el modal.
+  if (product.has_options === 1) {
+    const options = getProductOptions(product.id);
+    if (options.length > 0) {
+      const lowest = Math.min(...options.map((option) => option.price_cents));
+      return (
+        <article className={`ns-prod po-prod animate-fade-up ${soldOut ? 'opacity-80' : ''}`} style={delay}>
+          <Link href={href} className="ns-prod-media" aria-label={product.name}>
+            {product.image_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={product.image_url} alt={product.name} loading="lazy" />
+            ) : (
+              <span className="ns-prod-fallback">{product.name.slice(0, 2).toUpperCase()}</span>
+            )}
+            {soldOut ? <span className="ns-tag ns-tag-muted">Agotado</span> : null}
+          </Link>
+          <div className="ns-prod-body">
+            <h3 className="ns-prod-name">
+              <Link href={href}>{product.name}</Link>
+            </h3>
+            <p className="ns-prod-desc">{product.description}</p>
+            <p className="po-prod-count">
+              {options.length} opciones · desde {formatPEN(lowest)}
+            </p>
+            {duration ? (
+              <div className="ns-prod-dur">
+                <ProductDurationBadge label={duration} />
+              </div>
+            ) : null}
+            <div className="ns-prod-foot">
+              <span className="ns-price">{formatPEN(lowest)}</span>
+              <ProductOptionsModal
+                productId={product.id}
+                productName={product.name}
+                slug={product.slug}
+                options={options}
+                freeFire={isFreeFireProduct(product.id)}
+                soldOut={soldOut}
+                ffPlaceholder={FREE_FIRE_FIELD_PLACEHOLDER}
+                ffHint={FREE_FIRE_FIELD_HINT}
+                ffMin={FREE_FIRE_ID_MIN}
+                ffMax={FREE_FIRE_ID_MAX}
+              />
+            </div>
+          </div>
+        </article>
+      );
+    }
+  }
 
   if (variant === 'row') {
     return (
