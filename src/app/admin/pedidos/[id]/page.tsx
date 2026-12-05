@@ -71,6 +71,9 @@ export default async function AdminOrderDetailPage({
                     {item.variant_name ? (
                       <p className="text-[0.7rem] text-slate-500">{item.variant_name}</p>
                     ) : null}
+                    {item.option_name ? (
+                      <p className="text-[0.7rem] font-semibold text-fuchsia-300">{item.option_name}</p>
+                    ) : null}
                     {readDuration(item.product_id ?? 0)?.label ? (
                       <p className="pt-1">
                         <ProductDurationBadge label={readDuration(item.product_id ?? 0)!.label} />
