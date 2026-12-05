@@ -4,6 +4,7 @@ import { saveProductAction } from '@/app/actions/admin';
 import ImagePicker from '@/components/admin/ImagePicker';
 import ProductNoticeFields from '@/components/admin/ProductNoticeFields';
 import ProductDurationFields from '@/components/admin/ProductDurationFields';
+import ProductOptionsFields, { type OptionDraft } from '@/components/admin/ProductOptionsFields';
 import { getStreamingCategoryIds, type ProductDuration } from '@/lib/product-duration';
 import type { AdminProduct } from '@/lib/admin';
 import type { ProductNotice } from '@/lib/product-notice';
@@ -18,12 +19,16 @@ export default function ProductForm({
   notice = null,
   qtyConfig = null,
   duration = null,
+  options = [],
+  optionsEnabled = false,
 }: {
   product?: AdminProduct;
   variants?: { id: number; name: string; price_cents: number | null; stock: number | null }[];
   notice?: ProductNotice | null;
   qtyConfig?: QtyConfig | null;
   duration?: ProductDuration | null;
+  options?: OptionDraft[];
+  optionsEnabled?: boolean;
 }) {
   const categories = getCategoryTree({ includeInactive: true });
   const streamingCategoryIds = getStreamingCategoryIds();
@@ -190,6 +195,8 @@ export default function ProductForm({
           vuelve a validar en el servidor al agregar al carrito y al confirmar el pedido.
         </p>
       </div>
+
+      <ProductOptionsFields initial={options} initialEnabled={optionsEnabled} />
 
       <ProductDurationFields
         initial={duration}
