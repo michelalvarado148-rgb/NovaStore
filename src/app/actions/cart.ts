@@ -13,6 +13,8 @@ export async function addToCartAction(formData: FormData) {
   const productId = Number(formData.get('product_id') ?? 0);
   const variantRaw = String(formData.get('variant_id') ?? '').trim();
   const variantId = variantRaw && variantRaw !== '0' ? Number(variantRaw) : null;
+  const optionRaw = String(formData.get('option_id') ?? '').trim();
+  const optionId = optionRaw && optionRaw !== '0' ? Number(optionRaw) : null;
   const quantity = Math.max(1, Math.min(20, Number(formData.get('quantity') ?? 1) || 1));
   const back = String(formData.get('back') ?? '/carrito');
 
@@ -26,7 +28,7 @@ export async function addToCartAction(formData: FormData) {
     if (user) saveFreeFireId(user.id, checked.value);
   }
 
-  const result = await addToCart(productId, variantId, quantity);
+  const result = await addToCart(productId, variantId, quantity, optionId);
   revalidatePath('/', 'layout');
   if (!result.ok) {
     redirect(`${back}${back.includes('?') ? '&' : '?'}error=${encodeURIComponent(result.error)}`);
