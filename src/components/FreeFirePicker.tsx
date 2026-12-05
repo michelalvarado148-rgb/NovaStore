@@ -5,6 +5,14 @@ import { useMemo, useState } from 'react';
 import { addToCartAction } from '@/app/actions/cart';
 import { formatPEN } from '@/lib/format';
 
+export type FreeFireOption = {
+  id: number;
+  name: string;
+  price_cents: number;
+  compare_price_cents: number | null;
+  image_url: string | null;
+};
+
 export type FreeFireItem = {
   id: number;
   name: string;
@@ -13,6 +21,8 @@ export type FreeFireItem = {
   comparePriceCents: number | null;
   discountPercent: number;
   stock: number | null;
+  /** Opciones internas activas: si existen, la tarjeta muestra SELECCIONAR. */
+  options?: FreeFireOption[];
 };
 
 /** Sección independiente (DIAMANTES, EXTRAS, PASES, …) con sus productos. */
@@ -146,13 +156,17 @@ function Card({
   item,
   selected,
   onSelect,
+  onChooseOptions,
 }: {
   item: FreeFireItem;
   selected: boolean;
   onSelect: (id: number) => void;
+  onChooseOptions: (item: FreeFireItem) => void;
 }) {
   const soldOut = item.stock !== null && item.stock <= 0;
   const amount = parseAmount(item.name);
+  const options = item.options ?? [];
+  const hasOptions = options.length > 0;
   const compare =
     item.comparePriceCents && item.comparePriceCents > item.priceCents
       ? item.comparePriceCents
@@ -167,6 +181,81 @@ function Card({
         ? Math.round((1 - item.priceCents / compare) * 100)
         : 0;
 
+  // Precio mostrado: en un producto con opciones se indica desde la más barata.
+  const fromCents = hasOptions
+    ? Math.min(...options.map((option) => option.price_cents))
+    : item.priceCents;
+
+  const media = (
+    <span className="ffx-card-media">
+      {item.imageUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={item.imageUrl} alt="" loading="lazy" />
+      ) : (
+        <DiamondIcon />
+      )}
+      {offPercent > 0 ? <span className="ffx-card-off">-{offPercent}%</span> : null}
+      {soldOut ? <span className="ffx-card-sold">Agotado</span> : null}
+      {hasOptions ? (
+        <span className="ffx-card-options">{options.length} OPCS</span>
+      ) : (
+        <span className="ffx-card-radio" aria-hidden="true">
+          {selected ? <CheckMark /> : null}
+        </span>
+      )}
+    </span>
+  );
+
+  const body = (
+    <span className="ffx-card-body">
+      <span className="ffx-card-name">{item.name}</span>
+      <span className="ffx-card-meta">
+        {hasOptions ? (
+          <span>Elige entre {options.length} opciones</span>
+        ) : amount ? (
+          <>
+            {amount.main} diamantes
+            {amount.bonus ? <span className="ffx-card-bonus"> +{amount.bonus} gratis</span> : null}
+          </>
+        ) : (
+          <span>Producto digital</span>
+        )}
+      </span>
+      <span className="ffx-card-prices">
+        {hasOptions ? <span className="ffx-card-from">Desde</span> : null}
+        {compare ? <span className="ffx-card-compare">{formatPEN(compare)}</span> : null}
+        <span className="ffx-card-price">{formatPEN(fromCents)}</span>
+      </span>
+    </span>
+  );
+
+  // Producto con opciones: la tarjeta abre la ventana de opciones (SELECCIONAR).
+  if (hasOptions) {
+    return (
+      <div className={`ffx-card is-options${soldOut ? ' is-sold' : ''}`}>
+        <button
+          type="button"
+          className="ffx-card-main"
+          onClick={() => onChooseOptions(item)}
+          disabled={soldOut}
+          aria-haspopup="dialog"
+        >
+          {media}
+          {body}
+        </button>
+        <button
+          type="button"
+          className="ffx-card-select"
+          onClick={() => onChooseOptions(item)}
+          disabled={soldOut}
+          aria-haspopup="dialog"
+        >
+          {soldOut ? 'AGOTADO' : 'SELECCIONAR'}
+        </button>
+      </div>
+    );
+  }
+
   return (
     <button
       type="button"
@@ -175,37 +264,8 @@ function Card({
       disabled={soldOut}
       className={`ffx-card${selected ? ' is-selected' : ''}${soldOut ? ' is-sold' : ''}`}
     >
-      <span className="ffx-card-media">
-        {item.imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={item.imageUrl} alt="" loading="lazy" />
-        ) : (
-          <DiamondIcon />
-        )}
-        {offPercent > 0 ? <span className="ffx-card-off">-{offPercent}%</span> : null}
-        {soldOut ? <span className="ffx-card-sold">Agotado</span> : null}
-        <span className="ffx-card-radio" aria-hidden="true">
-          {selected ? <CheckMark /> : null}
-        </span>
-      </span>
-
-      <span className="ffx-card-body">
-        <span className="ffx-card-name">{item.name}</span>
-        <span className="ffx-card-meta">
-          {amount ? (
-            <>
-              {amount.main} diamantes
-              {amount.bonus ? <span className="ffx-card-bonus"> +{amount.bonus} gratis</span> : null}
-            </>
-          ) : (
-            <span>Producto digital</span>
-          )}
-        </span>
-        <span className="ffx-card-prices">
-          {compare ? <span className="ffx-card-compare">{formatPEN(compare)}</span> : null}
-          <span className="ffx-card-price">{formatPEN(item.priceCents)}</span>
-        </span>
-      </span>
+      {media}
+      {body}
     </button>
   );
 }
@@ -216,12 +276,14 @@ function Section({
   items,
   selectedId,
   onSelect,
+  onChooseOptions,
 }: {
   title: string;
   icon: React.ReactNode;
   items: FreeFireItem[];
   selectedId: number | null;
   onSelect: (id: number) => void;
+  onChooseOptions: (item: FreeFireItem) => void;
 }) {
   if (items.length === 0) return null;
   return (
@@ -240,6 +302,7 @@ function Section({
             item={item}
             selected={item.id === selectedId}
             onSelect={onSelect}
+            onChooseOptions={onChooseOptions}
           />
         ))}
       </div>
