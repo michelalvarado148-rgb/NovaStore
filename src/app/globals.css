@@ -1554,3 +1554,228 @@ body {
     transform: none;
   }
 }
+
+/* ---------- Free Fire: productos con opciones internas (SELECCIONAR) ---------- */
+.ffx-card.is-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.24rem;
+}
+.ffx-card-main {
+  display: grid;
+  gap: 0.28rem;
+  width: 100%;
+  padding: 0;
+  text-align: left;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.ffx-card-main:disabled {
+  cursor: not-allowed;
+}
+.ffx-card-main:focus-visible {
+  outline: 2px solid #ff6b85;
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}
+.ffx-card-select {
+  width: 100%;
+  padding: 0.26rem 0.2rem;
+  border-radius: 0.42rem;
+  border: 1px solid rgba(255, 77, 109, 0.55);
+  background: linear-gradient(135deg, #e11d48, #7c3aed);
+  color: #ffffff;
+  font-size: 0.54rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.ffx-card-select:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 20px -12px rgba(225, 29, 72, 0.95);
+}
+.ffx-card-select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.ffx-card-options {
+  position: absolute;
+  top: 0.22rem;
+  right: 0.22rem;
+  padding: 0.04rem 0.26rem;
+  border-radius: 0.3rem;
+  background: rgba(124, 58, 237, 0.92);
+  color: #ffffff;
+  font-size: 0.44rem;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  line-height: 1.4;
+}
+.ffx-card-from {
+  font-size: 0.5rem;
+  font-weight: 700;
+  color: #93a4c4;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* VENTANA DE OPCIONES */
+.ffx-opt-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(3, 6, 16, 0.8);
+  backdrop-filter: blur(6px);
+  animation: ffxFade 0.18s ease-out;
+}
+.ffx-opt-dialog {
+  width: 100%;
+  max-width: 34rem;
+  max-height: 88vh;
+  overflow: auto;
+  padding: 1rem 1rem 1.35rem;
+  border: 1px solid rgba(255, 77, 109, 0.35);
+  border-radius: 1.2rem 1.2rem 0 0;
+  background: linear-gradient(180deg, #0d1526, #070c16);
+  box-shadow: 0 -14px 46px -16px rgba(225, 29, 72, 0.75);
+  animation: ffxUp 0.22s ease-out;
+}
+@media (min-width: 640px) {
+  .ffx-opt-overlay {
+    align-items: center;
+    padding: 1.5rem;
+  }
+  .ffx-opt-dialog {
+    border-radius: 1.2rem;
+  }
+}
+.ffx-opt-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.ffx-opt-titles {
+  min-width: 0;
+}
+.ffx-opt-title {
+  font-size: 1rem;
+  font-weight: 900;
+  line-height: 1.25;
+  color: #ffffff;
+}
+.ffx-opt-sub {
+  margin-top: 0.2rem;
+  font-size: 0.72rem;
+  color: #93a4c4;
+}
+.ffx-opt-close {
+  flex: none;
+  height: 1.9rem;
+  width: 1.9rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: #cbd5e1;
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.ffx-opt-close:hover {
+  color: #ffffff;
+  border-color: rgba(255, 77, 109, 0.6);
+}
+.ffx-opt-form {
+  margin-top: 0.85rem;
+}
+.ffx-opt-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.8rem;
+}
+.ffx-opt-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.55rem 0.65rem;
+  text-align: left;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 0.8rem;
+  background: rgba(255, 255, 255, 0.03);
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.ffx-opt-row:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: rgba(255, 77, 109, 0.6);
+  background: rgba(225, 29, 72, 0.14);
+}
+.ffx-opt-row:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.ffx-opt-img {
+  flex: none;
+  height: 2.6rem;
+  width: 2.6rem;
+  border-radius: 0.55rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  object-fit: cover;
+}
+.ffx-opt-img-fallback {
+  display: grid;
+  place-items: center;
+  background: rgba(225, 29, 72, 0.22);
+  color: #ffd7e0;
+  font-size: 0.68rem;
+  font-weight: 900;
+}
+.ffx-opt-main {
+  min-width: 0;
+  flex: 1;
+}
+.ffx-opt-name {
+  display: block;
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+.ffx-opt-meta {
+  display: block;
+  font-size: 0.64rem;
+  color: #8fa0bd;
+}
+.ffx-opt-price {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.1rem;
+}
+.ffx-opt-now {
+  font-size: 0.9rem;
+  font-weight: 900;
+  color: #ffffff;
+}
+.ffx-opt-old {
+  font-size: 0.64rem;
+  color: #6b7280;
+  text-decoration: line-through;
+}
+@keyframes ffxFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes ffxUp {
+  from { transform: translateY(14px); opacity: 0.6; }
+  to { transform: translateY(0); opacity: 1; }
+}
