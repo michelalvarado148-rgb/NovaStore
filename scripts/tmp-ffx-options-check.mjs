@@ -1,5 +1,6 @@
-// Script temporal de verificación: prepara una base de datos de prueba con un
-// producto de Free Fire que tiene opciones internas activas.
+// Script temporal de verificación: prepara una base de datos de prueba con el
+// catálogo de Free Fire: un producto CON opciones (SELECCIONAR) y otro SIN
+// opciones (botón de compra habitual).
 process.env.DATABASE_PATH = '/tmp/ffx-opt.db';
 process.env.NOVASTORE_DISABLE_SYNC = '1';
 
@@ -7,28 +8,63 @@ const { getDb } = await import('../src/lib/db.ts');
 const { saveProductOptions } = await import('../src/lib/product-options.ts');
 
 const db = getDb();
-const products = db
-  .prepare(
-    `SELECT p.id, p.name, p.slug, c.slug AS category_slug
-       FROM products p JOIN categories c ON c.id = p.category_id
-      ORDER BY p.id ASC`,
-  )
-  .all();
+const now = new Date().toISOString();
 
-console.log('productos:', products.map((p) => `${p.id}:${p.name} [${p.category_slug}]`).join(' | '));
-
-const target =
-  products.find((p) => /free-fire/i.test(p.category_slug ?? '') && /diamant/i.test(p.name ?? '')) ??
-  products.find((p) => /free-fire/i.test(p.category_slug ?? '')) ??
-  products[0];
-
-if (!target) {
-  console.log('sin productos');
-  process.exit(1);
+const existing = db.prepare('SELECT id FROM categories WHERE slug = ?').get('free-fire');
+let categoryId = existing?.id;
+if (!categoryId) {
+  const info = db
+    .prepare(
+      `INSERT INTO categories (name, slug, description, image_url, position, is_active, created_at)
+       VALUES (?, ?, ?, ?, ?, 1, ?)`,
+    )
+    .run('Free Fire', 'free-fire', 'Recargas y extras de Free Fire', null, 99, now);
+  categoryId = Number(info.lastInsertRowid);
 }
 
+const insertProduct = db.prepare(
+  `INSERT INTO products
+     (category_id, name, slug, description, image_url, price_cents, compare_price_cents,
+      stock, is_active, is_featured, sold_count, created_at, updated_at)
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 0, 0, ?, ?)`,
+);
+
+const withOptions =
+  db.prepare('SELECT id FROM products WHERE slug = ?').get('diamantes-free-fire')?.id ??
+  Number(
+    insertProduct.run(
+      categoryId,
+      '110 Diamantes Free Fire',
+      'diamantes-free-fire',
+      'Recarga de diamantes para Free Fire',
+      null,
+      350,
+      500,
+      null,
+      now,
+      now,
+    ).lastInsertRowid,
+  );
+
+const plain =
+  db.prepare('SELECT id FROM products WHERE slug = ?').get('pase-booyah')?.id ??
+  Number(
+    insertProduct.run(
+      categoryId,
+      'Pase Booyah',
+      'pase-booyah',
+      'Pase de batalla de Free Fire',
+      null,
+      900,
+      null,
+      null,
+      now,
+      now,
+    ).lastInsertRowid,
+  );
+
 const result = saveProductOptions(
-  target.id,
+  Number(withOptions),
   [
     { name: '30 Fragmentos', priceCents: 350, comparePriceCents: 500, imageUrl: null },
     { name: '100 Fragmentos', priceCents: 900, comparePriceCents: 1200, imageUrl: null },
@@ -37,10 +73,18 @@ const result = saveProductOptions(
   true,
 );
 
-console.log('producto con opciones:', target.id, target.name, JSON.stringify(result));
-const check = db
-  .prepare('SELECT id, product_id, name, price_cents, is_active FROM product_options WHERE product_id = ?')
-  .all(target.id);
-console.log('opciones guardadas:', JSON.stringify(check));
-const flag = db.prepare('SELECT has_options FROM products WHERE id = ?').get(target.id);
-console.log('has_options:', JSON.stringify(flag));
+console.log('categoria free-fire:', categoryId);
+console.log('producto con opciones:', withOptions, JSON.stringify(result));
+console.log('producto sin opciones:', plain);
+console.log(
+  'opciones:',
+  JSON.stringify(
+    db.prepare('SELECT name, price_cents FROM product_options WHERE product_id = ?').all(withOptions),
+  ),
+);
+console.log(
+  'flags:',
+  JSON.stringify(
+    db.prepare('SELECT id, name, has_options FROM products WHERE id IN (?, ?)').all(withOptions, plain),
+  ),
+);
