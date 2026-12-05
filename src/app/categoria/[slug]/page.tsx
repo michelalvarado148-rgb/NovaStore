@@ -6,6 +6,7 @@ import FreeFirePicker from '@/components/FreeFirePicker';
 import VirtualNumbersPicker from '@/components/VirtualNumbersPicker';
 import { freeFireRootCategoryId, groupFreeFireItems } from '@/lib/freefire-sections';
 import { getDurationLabels } from '@/lib/product-duration';
+import { getOptionsForProducts } from '@/lib/product-options';
 import CategoryCard from '@/components/CategoryCard';
 import MaintenanceScreen from '@/components/MaintenanceScreen';
 import { isStoreClosed } from '@/lib/maintenance';
@@ -263,6 +264,12 @@ export default async function CategoryPage({
   const freeFireStore = isFreeFireCategory(category.id);
   const freeFireUser = freeFireStore ? await getCurrentUser() : null;
   const savedFreeFireId = freeFireUser ? getSavedFreeFireId(freeFireUser.id) : '';
+  // Productos con opciones internas (por ejemplo 30/100/500 Fragmentos): las
+  // opciones activas viajan al catálogo para abrir «SELECCIONAR» sin salir de
+  // Free Fire. El producto se muestra una sola vez, con sus opciones dentro.
+  const freeFireOptions = freeFireStore
+    ? getOptionsForProducts(products.map((product) => product.id))
+    : new Map();
   const freeFireItems = freeFireStore
     ? products.map((product) => {
         const pricing = computePricing(product, offers);
@@ -274,6 +281,13 @@ export default async function CategoryPage({
           comparePriceCents: pricing.comparePriceCents ?? null,
           discountPercent: pricing.discountPercent,
           stock: product.stock,
+          options: (freeFireOptions.get(product.id) ?? []).map((option) => ({
+            id: option.id,
+            name: option.name,
+            price_cents: option.price_cents,
+            compare_price_cents: option.compare_price_cents,
+            image_url: option.image_url,
+          })),
         };
       })
     : [];
