@@ -47,7 +47,7 @@ export default async function HomePage() {
       subtitle: topOffer.product.description || 'Precio especial por tiempo limitado.',
       meta: `-${topOffer.pricing.discountPercent}% · ${formatPEN(topOffer.pricing.priceCents)}`,
       ctaLabel: 'Compra aquí',
-      ctaHref: `/producto/${topOffer.product.slug}`,
+      ctaHref: '/productos?ofertas=1',
       imageUrl: topOffer.product.image_url,
       mark: 'SALE',
     });
@@ -75,8 +75,8 @@ export default async function HomePage() {
       title: newest.name,
       subtitle: newest.description || 'Nuevo producto disponible en NovaStore.',
       meta: formatPEN(computePricing(newest, offers).priceCents),
-      ctaLabel: 'Ver producto',
-      ctaHref: `/producto/${newest.slug}`,
+      ctaLabel: 'Ver catálogo',
+      ctaHref: '/productos',
       imageUrl: newest.image_url,
       mark: 'NEW',
     });
