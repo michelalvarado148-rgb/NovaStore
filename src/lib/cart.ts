@@ -15,6 +15,9 @@ export type CartLine = {
   item_id: number;
   product_id: number;
   variant_id: number | null;
+  /** Opción interna elegida del producto (si el producto las tiene). */
+  option_id: number | null;
+  option_name: string | null;
   name: string;
   slug: string;
   image_url: string | null;
@@ -237,6 +240,7 @@ export async function addToCart(
   productId: number,
   variantId: number | null,
   quantity: number,
+  optionId: number | null = null,
 ): Promise<CartActionResult> {
   const db = getDb();
   const qtyConfig = readQtyConfig(productId);
@@ -245,14 +249,29 @@ export async function addToCart(
   const qty = checked.quantity;
 
   const product = db
-    .prepare('SELECT id, stock, is_active FROM products WHERE id = ?')
-    .get(productId) as { id: number; stock: number | null; is_active: number } | undefined;
+    .prepare('SELECT id, stock, is_active, has_options FROM products WHERE id = ?')
+    .get(productId) as
+    | { id: number; stock: number | null; is_active: number; has_options: number }
+    | undefined;
   if (!product || !product.is_active) {
     return { ok: false, error: 'El producto no está disponible.' };
   }
 
+  // Productos con opciones internas: la compra siempre lleva una opción válida.
+  let option: { id: number } | null = null;
+  if (product.has_options === 1) {
+    if (!optionId) {
+      return { ok: false, error: 'Selecciona una opción del producto para continuar.' };
+    }
+    const row = db
+      .prepare('SELECT id FROM product_options WHERE id = ? AND product_id = ? AND is_active = 1')
+      .get(optionId, productId) as { id: number } | undefined;
+    if (!row) return { ok: false, error: 'La opción seleccionada no está disponible.' };
+    option = row;
+  }
+
   let available = product.stock;
-  if (variantId) {
+  if (variantId && !option) {
     const variant = db
       .prepare('SELECT id, stock, is_active FROM product_variants WHERE id = ? AND product_id = ?')
       .get(variantId, productId) as
@@ -267,9 +286,11 @@ export async function addToCart(
   const cartId = await ensureCartId();
   const existing = db
     .prepare(
-      'SELECT id, quantity FROM cart_items WHERE cart_id = ? AND product_id = ? AND IFNULL(variant_id, 0) = ?',
+      'SELECT id, quantity FROM cart_items WHERE cart_id = ? AND product_id = ? AND IFNULL(variant_id, 0) = ? AND IFNULL(option_id, 0) = ?',
     )
-    .get(cartId, productId, variantId ?? 0) as { id: number; quantity: number } | undefined;
+    .get(cartId, productId, variantId ?? 0, option?.id ?? 0) as
+    | { id: number; quantity: number }
+    | undefined;
 
   let targetQty = qty + (existing?.quantity ?? 0);
   if (qtyConfig.enabled) {
@@ -294,8 +315,8 @@ export async function addToCart(
     db.prepare('UPDATE cart_items SET quantity = ? WHERE id = ?').run(targetQty, existing.id);
   } else {
     db.prepare(
-      'INSERT INTO cart_items (cart_id, product_id, variant_id, quantity, created_at) VALUES (?, ?, ?, ?, ?)',
-    ).run(cartId, productId, variantId, qty, nowIso());
+      'INSERT INTO cart_items (cart_id, product_id, variant_id, option_id, quantity, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+    ).run(cartId, productId, variantId, option?.id ?? null, qty, nowIso());
   }
   db.prepare('UPDATE carts SET updated_at = ? WHERE id = ?').run(nowIso(), cartId);
   return { ok: true };
