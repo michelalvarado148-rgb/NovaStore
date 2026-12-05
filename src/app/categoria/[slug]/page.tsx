@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import ProductCard from '@/components/ProductCard';
+import ProductBuy from '@/components/ProductBuy';
 import FreeFirePicker from '@/components/FreeFirePicker';
 import VirtualNumbersPicker from '@/components/VirtualNumbersPicker';
 import { freeFireRootCategoryId, groupFreeFireItems } from '@/lib/freefire-sections';
@@ -71,16 +72,25 @@ function StockLine({ product }: { product: Product }) {
 }
 
 /** Recargas: paquetes compactos, sin imágenes gigantes. */
-function RechargeGrid({ products, offers }: { products: Product[]; offers: Offer[] }) {
+function RechargeGrid({
+  products,
+  offers,
+  optionsMap,
+  backPath,
+}: {
+  products: Product[];
+  offers: Offer[];
+  optionsMap: Map<number, ProductOption[]>;
+  backPath: string;
+}) {
   return (
     <div className="pkg-grid">
       {products.map((product, index) => {
         const pricing = computePricing(product, offers);
         const soldOut = product.stock !== null && product.stock <= 0;
         return (
-          <Link
+          <div
             key={product.id}
-            href={`/producto/${product.slug}`}
             className={`pkg animate-fade-up ${soldOut ? 'opacity-70' : ''}`}
             style={{ animationDelay: `${Math.min(index, 10) * 40}ms` }}
           >
@@ -107,7 +117,18 @@ function RechargeGrid({ products, offers }: { products: Product[]; offers: Offer
             </span>
             <span className="text-sm font-black text-sky-200">{formatPEN(pricing.priceCents)}</span>
             <StockLine product={product} />
-          </Link>
+            <ProductBuy
+              productId={product.id}
+              productName={product.name}
+              priceCents={pricing.priceCents}
+              comparePriceCents={pricing.comparePriceCents ?? null}
+              backPath={backPath}
+              className="btn btn-primary btn-sm mt-1 w-full"
+              label="COMPRAR"
+              soldOut={soldOut}
+              options={optionsMap.get(product.id) ?? []}
+            />
+          </div>
         );
       })}
     </div>
@@ -115,16 +136,25 @@ function RechargeGrid({ products, offers }: { products: Product[]; offers: Offer
 }
 
 /** Pases y membresías: tarjetas con beneficios. */
-function PassesGrid({ products, offers }: { products: Product[]; offers: Offer[] }) {
+function PassesGrid({
+  products,
+  offers,
+  optionsMap,
+  backPath,
+}: {
+  products: Product[];
+  offers: Offer[];
+  optionsMap: Map<number, ProductOption[]>;
+  backPath: string;
+}) {
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       {products.map((product, index) => {
         const pricing = computePricing(product, offers);
         const benefits = splitBenefits(product.description);
         return (
-          <Link
+          <div
             key={product.id}
-            href={`/producto/${product.slug}`}
             className="card-product animate-fade-up group p-4"
             style={{ animationDelay: `${Math.min(index, 8) * 60}ms` }}
           >
@@ -165,11 +195,19 @@ function PassesGrid({ products, offers }: { products: Product[]; offers: Offer[]
 
             <div className="mt-3 flex items-center justify-between gap-2">
               <StockLine product={product} />
-              <span className="btn btn-primary btn-sm" aria-hidden="true">
-                Comprar
-              </span>
+              <ProductBuy
+                productId={product.id}
+                productName={product.name}
+                priceCents={pricing.priceCents}
+                comparePriceCents={pricing.comparePriceCents ?? null}
+                backPath={backPath}
+                className="btn btn-primary btn-sm"
+                label="COMPRAR"
+                soldOut={product.stock !== null && product.stock <= 0}
+                options={optionsMap.get(product.id) ?? []}
+              />
             </div>
-          </Link>
+          </div>
         );
       })}
     </div>
@@ -298,6 +336,12 @@ export default async function CategoryPage({
   // eligen en esta misma pantalla (sin ficha intermedia) y la compra usa el
   // flujo de carrito de siempre.
   const numbersStore = kind === 'numbers';
+  // Todas las rejillas de la categoría compran en esta misma página: las
+  // opciones activas de cada producto viajan al catálogo para abrir
+  // «SELECCIONAR» (varias) o continuar directo (una sola).
+  const categoryOptions: Map<number, ProductOption[]> = getOptionsForProducts(
+    products.map((product) => product.id)
+  );
   const numberItems = numbersStore
     ? products.map((product) => {
         const pricing = computePricing(product, offers);
@@ -477,9 +521,19 @@ export default async function CategoryPage({
               idMax={FREE_FIRE_ID_MAX}
             />
           ) : kind === 'recharge' ? (
-            <RechargeGrid products={products} offers={offers} />
+            <RechargeGrid
+              products={products}
+              offers={offers}
+              optionsMap={categoryOptions}
+              backPath={`/categoria/${category.slug}`}
+            />
           ) : kind === 'passes' ? (
-            <PassesGrid products={products} offers={offers} />
+            <PassesGrid
+              products={products}
+              offers={offers}
+              optionsMap={categoryOptions}
+              backPath={`/categoria/${category.slug}`}
+            />
           ) : numbersStore ? (
             <VirtualNumbersPicker
               items={numberItems}
