@@ -1,9 +1,9 @@
-import Link from 'next/link';
-import { computePricing, type Offer, type Product } from '@/lib/catalog';
+import { computePricing, getVariants, type Offer, type Product } from '@/lib/catalog';
 import { formatPEN } from '@/lib/format';
 import ProductDurationBadge from '@/components/ProductDurationBadge';
-import ProductOptionsModal from '@/components/ProductOptionsModal';
+import ProductBuy from '@/components/ProductBuy';
 import { getProductOptions } from '@/lib/product-options';
+import { readQtyConfig } from '@/lib/custom-quantity';
 import {
   FREE_FIRE_FIELD_HINT,
   FREE_FIRE_FIELD_PLACEHOLDER,
@@ -31,13 +31,20 @@ function Price({
   priceCents,
   comparePriceCents,
   size = 'md',
+  from = false,
 }: {
   priceCents: number;
   comparePriceCents: number | null;
   size?: 'sm' | 'md';
+  from?: boolean;
 }) {
   return (
     <div className="flex flex-wrap items-baseline gap-1.5">
+      {from ? (
+        <span className="text-[0.62rem] font-bold uppercase tracking-wide text-slate-400">
+          Desde
+        </span>
+      ) : null}
       <span className={`font-black text-white ${size === 'sm' ? 'text-sm' : 'text-lg'}`}>
         {formatPEN(priceCents)}
       </span>
@@ -50,12 +57,18 @@ function Price({
   );
 }
 
+/**
+ * Tarjeta de producto del catálogo. Ya no enlaza a la antigua ficha
+ * `/producto/[slug]`: la información se muestra aquí y la compra se resuelve
+ * con `ProductBuy` (SELECCIONAR con varias opciones, compra directa con una).
+ */
 export default function ProductCard({
   product,
   offers,
   index = 0,
   variant = 'grid',
   duration = null,
+  backPath = '/productos',
 }: {
   product: Product;
   offers: Offer[];
@@ -63,69 +76,51 @@ export default function ProductCard({
   variant?: ProductCardVariant;
   /** Duración del servicio (solo productos de Streaming que la tengan configurada). */
   duration?: string | null;
+  /** Ruta a la que vuelve el carrito tras añadir (normalmente la categoría actual). */
+  backPath?: string;
 }) {
   const pricing = computePricing(product, offers);
   const soldOut = product.stock !== null && product.stock <= 0;
-  const href = `/producto/${product.slug}`;
   const delay = { animationDelay: `${Math.min(index, 8) * 60}ms` };
 
-  // Productos con opciones internas: el catálogo muestra SELECCIONAR y abre el modal.
-  if (product.has_options === 1) {
-    const options = getProductOptions(product.id);
-    if (options.length > 0) {
-      const lowest = Math.min(...options.map((option) => option.price_cents));
-      return (
-        <article className={`ns-prod po-prod animate-fade-up ${soldOut ? 'opacity-80' : ''}`} style={delay}>
-          <Link href={href} className="ns-prod-media" aria-label={product.name}>
-            {product.image_url ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={product.image_url} alt={product.name} loading="lazy" />
-            ) : (
-              <span className="ns-prod-fallback">{product.name.slice(0, 2).toUpperCase()}</span>
-            )}
-            {soldOut ? <span className="ns-tag ns-tag-muted">Agotado</span> : null}
-          </Link>
-          <div className="ns-prod-body">
-            <h3 className="ns-prod-name">
-              <Link href={href}>{product.name}</Link>
-            </h3>
-            <p className="ns-prod-desc">{product.description}</p>
-            <p className="po-prod-count">
-              {options.length} opciones · desde {formatPEN(lowest)}
-            </p>
-            {duration ? (
-              <div className="ns-prod-dur">
-                <ProductDurationBadge label={duration} />
-              </div>
-            ) : null}
-            <div className="ns-prod-foot">
-              <span className="ns-price">{formatPEN(lowest)}</span>
-              <ProductOptionsModal
-                productId={product.id}
-                productName={product.name}
-                slug={product.slug}
-                options={options}
-                freeFire={isFreeFireProduct(product.id)}
-                soldOut={soldOut}
-                ffPlaceholder={FREE_FIRE_FIELD_PLACEHOLDER}
-                ffHint={FREE_FIRE_FIELD_HINT}
-                ffMin={FREE_FIRE_ID_MIN}
-                ffMax={FREE_FIRE_ID_MAX}
-              />
-            </div>
-          </div>
-        </article>
-      );
-    }
-  }
+  const options = product.has_options === 1 ? getProductOptions(product.id) : [];
+  const variants = getVariants(product.id).filter(
+    (variantItem) => variantItem.stock === null || variantItem.stock > 0,
+  );
+  const qtyConfig = readQtyConfig(product.id);
+  const qty = qtyConfig.enabled ? qtyConfig : null;
+
+  const multipleOptions = options.length > 1;
+  const lowestPrice = options.length
+    ? Math.min(...options.map((option) => option.price_cents))
+    : pricing.priceCents;
+  const shownPrice = multipleOptions ? lowestPrice : pricing.priceCents;
+  const shownCompare = multipleOptions ? null : pricing.comparePriceCents;
+
+  const buyProps = {
+    productId: product.id,
+    productName: product.name,
+    priceCents: pricing.priceCents,
+    comparePriceCents: pricing.comparePriceCents,
+    backPath,
+    soldOut,
+    freeFire: isFreeFireProduct(product.id),
+    ffPlaceholder: FREE_FIRE_FIELD_PLACEHOLDER,
+    ffHint: FREE_FIRE_FIELD_HINT,
+    ffMin: FREE_FIRE_ID_MIN,
+    ffMax: FREE_FIRE_ID_MAX,
+    options,
+    variants,
+    qty,
+  };
+
+  const optionsNote = multipleOptions ? (
+    <span className="po-prod-count">{options.length} opciones disponibles</span>
+  ) : null;
 
   if (variant === 'row') {
     return (
-      <Link
-        href={href}
-        className={`row-card animate-fade-up ${soldOut ? 'opacity-75' : ''}`}
-        style={delay}
-      >
+      <article className={`row-card animate-fade-up ${soldOut ? 'opacity-75' : ''}`} style={delay}>
         <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-blue-900/60 via-purple-900/40 to-black">
           {product.image_url ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -158,26 +153,29 @@ export default function ProductCard({
             ) : (
               <span className="text-[0.66rem] text-emerald-300">Entrega digital</span>
             )}
+            {optionsNote}
           </div>
         </div>
         <div className="shrink-0 text-right">
           <Price
-            priceCents={pricing.priceCents}
-            comparePriceCents={pricing.comparePriceCents}
+            priceCents={shownPrice}
+            comparePriceCents={shownCompare}
             size="sm"
+            from={multipleOptions}
           />
-          <span className={`btn btn-sm mt-1 ${soldOut ? 'btn-ghost' : 'btn-primary'}`} aria-hidden="true">
-            {soldOut ? 'Ver' : 'Comprar'}
-          </span>
+          <ProductBuy
+            {...buyProps}
+            className={`btn btn-sm mt-1 ${soldOut ? 'btn-ghost' : 'btn-primary'}`}
+            label={multipleOptions ? 'SELECCIONAR' : 'Comprar'}
+          />
         </div>
-      </Link>
+      </article>
     );
   }
 
   if (variant === 'compact') {
     return (
-      <Link
-        href={href}
+      <article
         className={`card-product animate-fade-up group min-w-[9.5rem] ${soldOut ? 'opacity-80' : ''}`}
         style={delay}
       >
@@ -210,10 +208,20 @@ export default function ProductCard({
             </div>
           ) : null}
           <div className="mt-auto pt-1.5">
-            <Price priceCents={pricing.priceCents} comparePriceCents={pricing.comparePriceCents} size="sm" />
+            <Price
+              priceCents={shownPrice}
+              comparePriceCents={shownCompare}
+              size="sm"
+              from={multipleOptions}
+            />
+            <ProductBuy
+              {...buyProps}
+              className={`btn btn-sm mt-1.5 w-full ${soldOut ? 'btn-ghost' : 'btn-primary'}`}
+              label={multipleOptions ? 'SELECCIONAR' : 'Comprar'}
+            />
           </div>
         </div>
-      </Link>
+      </article>
     );
   }
 
@@ -226,7 +234,7 @@ export default function ProductCard({
 
     return (
       <article className={`ns-prod animate-fade-up ${soldOut ? 'opacity-80' : ''}`} style={delay}>
-        <Link href={href} className="ns-prod-media" aria-label={product.name}>
+        <div className="ns-prod-media">
           {product.image_url ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={product.image_url} alt={product.name} loading="lazy" />
@@ -248,28 +256,26 @@ export default function ProductCard({
             </span>
           ) : null}
           {soldOut ? <span className="ns-tag ns-tag-muted">Agotado</span> : null}
-        </Link>
+        </div>
 
         <div className="ns-prod-body">
-          <h3 className="ns-prod-name">
-            <Link href={href}>{product.name}</Link>
-          </h3>
+          <h3 className="ns-prod-name">{product.name}</h3>
           <p className="ns-prod-desc">{product.description}</p>
           {duration ? (
             <div className="ns-prod-dur">
               <ProductDurationBadge label={duration} />
             </div>
           ) : null}
+          {optionsNote}
           <div className="ns-prod-foot">
-            <span className="ns-price">{formatPEN(pricing.priceCents)}</span>
-            <Link href={href} className={`ns-buy ${soldOut ? 'is-sold' : ''}`}>
-              <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.6L21 8H6" />
-                <circle cx="10" cy="20" r="1.3" />
-                <circle cx="18" cy="20" r="1.3" />
-              </svg>
-              {soldOut ? 'Ver' : 'Comprar'}
-            </Link>
+            <span className="ns-price">
+              {multipleOptions ? `Desde ${formatPEN(shownPrice)}` : formatPEN(shownPrice)}
+            </span>
+            <ProductBuy
+              {...buyProps}
+              className={`ns-buy ${soldOut ? 'is-sold' : ''}`}
+              label={multipleOptions ? 'SELECCIONAR' : 'Comprar'}
+            />
           </div>
         </div>
       </article>
@@ -277,8 +283,7 @@ export default function ProductCard({
   }
 
   return (
-    <Link
-      href={href}
+    <article
       className={`card-product animate-fade-up group ${soldOut ? 'opacity-80' : ''}`}
       style={delay}
     >
@@ -325,19 +330,26 @@ export default function ProductCard({
             <ProductDurationBadge label={duration} />
           </div>
         ) : null}
+        {optionsNote}
 
         <div className="mt-auto flex items-end justify-between gap-2 pt-2">
           <div>
-            <Price priceCents={pricing.priceCents} comparePriceCents={pricing.comparePriceCents} />
+            <Price
+              priceCents={shownPrice}
+              comparePriceCents={shownCompare}
+              from={multipleOptions}
+            />
             <span className="text-[0.7rem] text-slate-500">
               {product.sold_count > 0 ? `${product.sold_count} vendidos` : 'Nuevo'}
             </span>
           </div>
-          <span className={`btn btn-sm ${soldOut ? 'btn-ghost' : 'btn-primary'}`} aria-hidden="true">
-            {soldOut ? 'Ver' : 'Comprar'}
-          </span>
+          <ProductBuy
+            {...buyProps}
+            className={`btn btn-sm ${soldOut ? 'btn-ghost' : 'btn-primary'}`}
+            label={multipleOptions ? 'SELECCIONAR' : 'Comprar'}
+          />
         </div>
       </div>
-    </Link>
+    </article>
   );
 }
