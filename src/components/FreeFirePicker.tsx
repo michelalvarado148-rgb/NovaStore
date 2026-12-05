@@ -312,7 +312,7 @@ export default function FreeFirePicker({
           </span>
           <span className="ffx-brand-text">
             <span className="ffx-brand-title">FREE FIRE</span>
-            <span className="ffx-brand-sub">Recargas y extras</span>
+            <span className="ffx-brand-sub">RECARGAS Y EXTRAS</span>
           </span>
         </div>
       </header>
