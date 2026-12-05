@@ -31,6 +31,39 @@ function parseAmount(name: string): { main: string; bonus: string | null } | nul
   return null;
 }
 
+/** Valor numérico de la cantidad (110, 1.166 → 1166) para poder ordenar. */
+function amountValue(name: string): number | null {
+  const match = name.match(AMOUNT_PATTERN);
+  if (!match) return null;
+  const digits = match[1].replace(/[^0-9]/g, '');
+  if (!digits) return null;
+  const value = Number(digits);
+  return Number.isFinite(value) ? value : null;
+}
+
+const DIAMOND_SECTION = /diamant|diamond/;
+
+/**
+ * Los paquetes de diamantes se muestran siempre de menor a mayor cantidad
+ * (110, 341, 572, 1166, 2398, 6160), sin importar el orden guardado.
+ * Las demás secciones conservan el orden que definió el administrador.
+ */
+function orderSections(sections: FreeFireSectionGroup[]): FreeFireSectionGroup[] {
+  return sections.map((section) => {
+    if (!DIAMOND_SECTION.test(`${section.id} ${section.title}`)) return section;
+    const items = section.items
+      .map((item, index) => ({ item, index, value: amountValue(item.name) }))
+      .sort((a, b) => {
+        if (a.value === null && b.value === null) return a.index - b.index;
+        if (a.value === null) return 1;
+        if (b.value === null) return -1;
+        return a.value - b.value || a.index - b.index;
+      })
+      .map((entry) => entry.item);
+    return { ...section, items };
+  });
+}
+
 function CheckMark() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.6" aria-hidden="true">
@@ -104,29 +137,6 @@ function IdIcon() {
       <circle cx="9" cy="11" r="2.1" />
       <path d="M5.9 16.1c.6-1.6 1.8-2.4 3.1-2.4s2.5.8 3.1 2.4" strokeLinecap="round" />
       <path d="M15.4 10.6h3.2M15.4 13.6h3.2" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-/** Personaje decorativo del encabezado (vector propio, sin imágenes externas). */
-function CharacterArt() {
-  return (
-    <svg className="ffx-hero-char" viewBox="0 0 100 132" aria-hidden="true">
-      <defs>
-        <linearGradient id="ffxCharGold" x1="0" y1="0" x2="0.35" y2="1">
-          <stop offset="0%" stopColor="#eaf2ff" />
-          <stop offset="42%" stopColor="#7fb2ff" />
-          <stop offset="100%" stopColor="#1d3f8f" />
-        </linearGradient>
-      </defs>
-      <path d="M4 132c3-22 18-34 46-34s43 12 46 34z" fill="url(#ffxCharGold)" opacity="0.9" />
-      <path d="M41 86h18v14H41z" fill="url(#ffxCharGold)" opacity="0.85" />
-      <path d="M50 8c15 0 25 11 25 27 0 15-10 27-25 31-15-4-25-16-25-31C25 19 35 8 50 8z" fill="url(#ffxCharGold)" />
-      <path d="M31 39h38l-2 9c-6 3-11 4-17 4s-11-1-17-4z" fill="#050a16" opacity="0.9" />
-      <path d="M23 34c0-14 12-23 27-23s27 9 27 23" fill="none" stroke="url(#ffxCharGold)" strokeWidth="4.5" strokeLinecap="round" />
-      <rect x="15" y="31" width="9" height="17" rx="4.5" fill="url(#ffxCharGold)" />
-      <rect x="76" y="31" width="9" height="17" rx="4.5" fill="url(#ffxCharGold)" />
-      <path d="M50 108l6 7-6 7-6-7z" fill="#ff2d55" opacity="0.85" />
     </svg>
   );
 }
@@ -267,7 +277,11 @@ export default function FreeFirePicker({
   const [playerId, setPlayerId] = useState(savedFreeFireId ?? '');
   const [activeFilter, setActiveFilter] = useState<string>('all');
 
-  const allItems = useMemo(() => sections.flatMap((section) => section.items), [sections]);
+  const orderedSections = useMemo(() => orderSections(sections), [sections]);
+  const allItems = useMemo(
+    () => orderedSections.flatMap((section) => section.items),
+    [orderedSections],
+  );
   const selected = useMemo(
     () => allItems.find((item) => item.id === selectedId) ?? null,
     [allItems, selectedId],
@@ -277,9 +291,9 @@ export default function FreeFirePicker({
   const visibleSections = useMemo(
     () =>
       activeFilter === 'all'
-        ? sections
-        : sections.filter((section) => section.id === activeFilter),
-    [sections, activeFilter],
+        ? orderedSections
+        : orderedSections.filter((section) => section.id === activeFilter),
+    [orderedSections, activeFilter],
   );
 
   const digits = playerId.replace(/[^0-9]/g, '');
@@ -301,7 +315,6 @@ export default function FreeFirePicker({
             <span className="ffx-brand-sub">Recargas y extras</span>
           </span>
         </div>
-        <CharacterArt />
       </header>
 
       {/* FILTROS: botones horizontales redondeados */}
