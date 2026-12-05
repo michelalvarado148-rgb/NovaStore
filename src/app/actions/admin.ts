@@ -102,6 +102,7 @@ function noticeInputFrom(formData: FormData) {
 }
 
 import { clearQtyConfig, saveQtyConfig } from '@/lib/custom-quantity';
+import { saveProductOptions } from '@/lib/product-options';
 
 export async function saveProductAction(formData: FormData) {
   await requireAdmin('/admin/productos');
@@ -135,6 +136,28 @@ export async function saveProductAction(formData: FormData) {
     custom: String(formData.get('duration_custom') ?? ''),
   });
   if (!duration.ok) back(`/admin/productos/${result.id}`, duration.error);
+
+  // Opciones internas: tipo de producto (normal / con opciones) y sus opciones.
+  const optionsEnabled = formData.get('product_type') === 'options';
+  const optionNames = formData.getAll('option_name').map((value) => String(value));
+  const optionPrices = formData.getAll('option_price').map((value) => String(value));
+  const optionCompares = formData.getAll('option_compare').map((value) => String(value));
+  const optionImages = formData.getAll('option_image').map((value) => String(value));
+  const optionIds = formData.getAll('option_id').map((value) => Number(value) || 0);
+  const optionsSaved = saveProductOptions(
+    result.id,
+    optionNames.map((name, index) => ({
+      id: optionIds[index] || undefined,
+      name,
+      priceCents: centsFromInput(optionPrices[index] ?? ''),
+      comparePriceCents: (optionCompares[index] ?? '').trim()
+        ? centsFromInput(optionCompares[index])
+        : null,
+      imageUrl: (optionImages[index] ?? '').trim() || null,
+    })),
+    optionsEnabled,
+  );
+  if (!optionsSaved.ok) back(`/admin/productos/${result.id}`, optionsSaved.error);
 
   // Cantidad personalizada: se guarda junto con el producto, sin tocar el resto de datos.
   saveQtyConfig(result.id, {
