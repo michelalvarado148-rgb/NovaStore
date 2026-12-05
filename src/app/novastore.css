@@ -2894,3 +2894,77 @@
     transform: translateY(0);
   }
 }
+
+/* Compra unificada en el catálogo (sustituye la ficha antigua de producto) */
+.po-inline {
+  display: inline-flex;
+}
+.po-field {
+  margin-bottom: 0.7rem;
+}
+.po-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.7rem 0.85rem;
+  margin: 0.2rem 0 0.8rem;
+  border-radius: 0.8rem;
+  background: rgba(168, 85, 247, 0.1);
+  border: 1px solid rgba(168, 85, 247, 0.28);
+  font-size: 0.82rem;
+  color: #cbd5e1;
+}
+.po-summary-price {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  font-weight: 800;
+  font-size: 1rem;
+  color: #fff;
+}
+.po-submit {
+  width: 100%;
+  border: 0;
+  cursor: pointer;
+  border-radius: 0.8rem;
+  padding: 0.8rem 1rem;
+  font-weight: 800;
+  font-size: 0.9rem;
+  color: #fff;
+  background: linear-gradient(135deg, #a855f7, #6d28d9);
+  box-shadow: 0 10px 24px -12px rgba(168, 85, 247, 0.9);
+}
+.po-submit:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.po-opt-price {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.1rem;
+  margin-left: auto;
+}
+.po-opt-now {
+  font-weight: 800;
+  font-size: 0.9rem;
+  color: #fff;
+  white-space: nowrap;
+}
+.po-opt-old {
+  font-size: 0.7rem;
+  color: #94a3b8;
+  text-decoration: line-through;
+}
+.po-prod-count {
+  display: inline-block;
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #d8b4fe;
+}
+button.ns-buy {
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
