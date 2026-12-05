@@ -37,6 +37,7 @@ export type AdminProduct = {
   is_active: number;
   is_featured: number;
   sold_count: number;
+  has_options: number;
   category_id: number | null;
   category_name: string | null;
 };
@@ -60,7 +61,7 @@ export function listAdminProducts(): AdminProduct[] {
   return getDb()
     .prepare(
       `SELECT p.id, p.name, p.slug, p.description, p.image_url, p.price_cents,
-              p.compare_price_cents, p.stock, p.is_active, p.is_featured, p.sold_count,
+              p.compare_price_cents, p.stock, p.is_active, p.is_featured, p.sold_count, p.has_options,
               p.category_id, c.name AS category_name
          FROM products p
          LEFT JOIN categories c ON c.id = p.category_id
