@@ -30,6 +30,8 @@ export type Product = {
   is_active: number;
   is_featured: number;
   sold_count: number;
+  /** 1 = el producto se vende eligiendo una de sus opciones internas. */
+  has_options: number;
   created_at: string;
   updated_at: string;
   category_name?: string | null;
