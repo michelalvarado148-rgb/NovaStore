@@ -339,6 +339,8 @@ export default function FreeFirePicker({
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [playerId, setPlayerId] = useState(savedFreeFireId ?? '');
   const [activeFilter, setActiveFilter] = useState<string>('all');
+  /** Producto cuyas opciones internas se están mostrando en la ventana. */
+  const [optionsFor, setOptionsFor] = useState<FreeFireItem | null>(null);
 
   const orderedSections = useMemo(() => orderSections(sections), [sections]);
   const allItems = useMemo(
@@ -416,6 +418,7 @@ export default function FreeFirePicker({
           items={section.items}
           selectedId={selectedId}
           onSelect={setSelectedId}
+          onChooseOptions={setOptionsFor}
         />
       ))}
 
@@ -478,6 +481,121 @@ export default function FreeFirePicker({
           <p className="ffx-empty-hint">Toca un paquete para verlo aquí y continuar con tu compra.</p>
         )}
       </form>
+
+      {/* VENTANA DE OPCIONES: el cliente elige la presentación sin salir del catálogo */}
+      {optionsFor ? (
+        <div
+          className="ffx-opt-overlay"
+          role="presentation"
+          onClick={() => setOptionsFor(null)}
+        >
+          <div
+            className="ffx-opt-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Opciones de ${optionsFor.name}`}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="ffx-opt-head">
+              <div className="ffx-opt-titles">
+                <p className="ffx-opt-title">{optionsFor.name}</p>
+                <p className="ffx-opt-sub">Elige la opción que necesitas y continúa con tu compra.</p>
+              </div>
+              <button
+                type="button"
+                className="ffx-opt-close"
+                onClick={() => setOptionsFor(null)}
+                aria-label="Cerrar"
+              >
+                ×
+              </button>
+            </div>
+
+            <form action={addToCartAction} className="ffx-opt-form">
+              <input type="hidden" name="product_id" value={optionsFor.id} />
+              <input type="hidden" name="quantity" value={1} />
+              <input type="hidden" name="back" value={backPath} />
+
+              <div className="ffx-idbox">
+                <label htmlFor="ffx_opt_player_id" className="ffx-idbox-title">
+                  <IdIcon />
+                  Ingresa tu ID de Free Fire
+                </label>
+                <input
+                  id="ffx_opt_player_id"
+                  name="ff_player_id"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  required
+                  minLength={idMin}
+                  maxLength={idMax}
+                  pattern="[0-9]*"
+                  value={playerId}
+                  onChange={(event) => setPlayerId(event.target.value.replace(/[^0-9]/g, ''))}
+                  placeholder={fieldPlaceholder}
+                  aria-label={fieldLabel}
+                  className="ffx-input"
+                />
+                <p className="ffx-hint">
+                  {idReady
+                    ? fieldHint
+                    : `Escribe tu ${fieldLabel} (mínimo ${idMin} dígitos) para continuar.`}
+                </p>
+              </div>
+
+              <div className="ffx-opt-list">
+                {(optionsFor.options ?? []).map((option) => {
+                  const optionCompare =
+                    option.compare_price_cents && option.compare_price_cents > option.price_cents
+                      ? option.compare_price_cents
+                      : null;
+                  const optionOff = optionCompare
+                    ? Math.round((1 - option.price_cents / optionCompare) * 100)
+                    : 0;
+                  return (
+                    <button
+                      key={option.id}
+                      type="submit"
+                      name="option_id"
+                      value={option.id}
+                      className="ffx-opt-row"
+                    >
+                      {option.image_url ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={option.image_url}
+                          alt={option.name}
+                          className="ffx-opt-img"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <span className="ffx-opt-img ffx-opt-img-fallback">
+                          {option.name.slice(0, 2).toUpperCase()}
+                        </span>
+                      )}
+                      <span className="ffx-opt-main">
+                        <span className="ffx-opt-name">{option.name}</span>
+                        <span className="ffx-opt-meta">
+                          {optionOff > 0
+                            ? `-${optionOff}% de descuento`
+                            : 'Entrega digital'}
+                        </span>
+                      </span>
+                      <span className="ffx-opt-price">
+                        <span className="ffx-opt-now">{formatPEN(option.price_cents)}</span>
+                        {optionCompare ? (
+                          <span className="ffx-opt-old">{formatPEN(optionCompare)}</span>
+                        ) : null}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
