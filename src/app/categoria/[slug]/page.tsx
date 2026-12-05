@@ -6,7 +6,7 @@ import FreeFirePicker from '@/components/FreeFirePicker';
 import VirtualNumbersPicker from '@/components/VirtualNumbersPicker';
 import { freeFireRootCategoryId, groupFreeFireItems } from '@/lib/freefire-sections';
 import { getDurationLabels } from '@/lib/product-duration';
-import { getOptionsForProducts } from '@/lib/product-options';
+import { getOptionsForProducts, type ProductOption } from '@/lib/product-options';
 import CategoryCard from '@/components/CategoryCard';
 import MaintenanceScreen from '@/components/MaintenanceScreen';
 import { isStoreClosed } from '@/lib/maintenance';
@@ -267,7 +267,7 @@ export default async function CategoryPage({
   // Productos con opciones internas (por ejemplo 30/100/500 Fragmentos): las
   // opciones activas viajan al catálogo para abrir «SELECCIONAR» sin salir de
   // Free Fire. El producto se muestra una sola vez, con sus opciones dentro.
-  const freeFireOptions = freeFireStore
+  const freeFireOptions: Map<number, ProductOption[]> = freeFireStore
     ? getOptionsForProducts(products.map((product) => product.id))
     : new Map();
   const freeFireItems = freeFireStore
