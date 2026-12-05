@@ -76,12 +76,7 @@ export default async function CartPage({
                   </div>
 
                   <div className="min-w-0 flex-1">
-                    <Link
-                      href={`/producto/${line.slug}`}
-                      className="line-clamp-2 text-sm font-bold text-white hover:text-purple-200"
-                    >
-                      {line.name}
-                    </Link>
+                    <p className="line-clamp-2 text-sm font-bold text-white">{line.name}</p>
                     {line.variant_name ? (
                       <p className="mt-0.5 text-xs text-purple-300">{line.variant_name}</p>
                     ) : null}
