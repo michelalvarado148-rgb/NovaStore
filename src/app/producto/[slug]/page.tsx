@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation';
 import ProductCard from '@/components/ProductCard';
 import ProductDurationBadge from '@/components/ProductDurationBadge';
 import QuantitySelector from '@/components/QuantitySelector';
+import ProductOptionsModal from '@/components/ProductOptionsModal';
+import { getProductOptions } from '@/lib/product-options';
 import { readQtyConfig } from '@/lib/custom-quantity';
 import { getDurationLabels, readDuration } from '@/lib/product-duration';
 import { addToCartAction } from '@/app/actions/cart';
@@ -62,6 +64,8 @@ export default async function ProductPage({
   // ID de jugador. Se recuerda el último ID del cliente para no repetirlo.
   const freeFireProduct = isFreeFireProduct(product.id);
   const currentUser = freeFireProduct ? await getCurrentUser() : null;
+  const productOptions = product.has_options === 1 ? getProductOptions(product.id) : [];
+  const hasOptions = productOptions.length > 0;
   const savedFreeFireId = currentUser ? getSavedFreeFireId(currentUser.id) : '';
 
   return (
@@ -152,6 +156,26 @@ export default async function ProductPage({
             {product.description}
           </p>
 
+          {hasOptions ? (
+            <div className="panel-flat mt-6 p-4">
+              <p className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-fuchsia-300">
+                Selecciona la opción que necesitas
+              </p>
+              <ProductOptionsModal
+                productId={product.id}
+                productName={product.name}
+                slug={product.slug}
+                options={productOptions}
+                freeFire={freeFireProduct}
+                soldOut={soldOut}
+                display="inline"
+                ffPlaceholder={FREE_FIRE_FIELD_PLACEHOLDER}
+                ffHint={FREE_FIRE_FIELD_HINT}
+                ffMin={FREE_FIRE_ID_MIN}
+                ffMax={FREE_FIRE_ID_MAX}
+              />
+            </div>
+          ) : (
           <form action={addToCartAction} className="panel-flat mt-6 space-y-4 p-4">
             <input type="hidden" name="product_id" value={product.id} />
             <input type="hidden" name="back" value={`/producto/${product.slug}`} />
@@ -235,6 +259,7 @@ export default async function ProductPage({
               aprueban pagos automáticamente.
             </p>
           </form>
+          )}
 
           <div className="mt-4 grid gap-2 sm:grid-cols-2">
             <div className="panel-flat p-3">
