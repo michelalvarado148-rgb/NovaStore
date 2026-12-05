@@ -430,26 +430,41 @@ export async function mergeGuestCart(userId: number): Promise<void> {
   }
 
   const guestItems = db
-    .prepare('SELECT product_id, variant_id, quantity FROM cart_items WHERE cart_id = ?')
-    .all(guest.id) as { product_id: number; variant_id: number | null; quantity: number }[];
+    .prepare('SELECT product_id, variant_id, option_id, quantity FROM cart_items WHERE cart_id = ?')
+    .all(guest.id) as {
+    product_id: number;
+    variant_id: number | null;
+    option_id: number | null;
+    quantity: number;
+  }[];
 
   const findItem = db.prepare(
-    'SELECT id, quantity FROM cart_items WHERE cart_id = ? AND product_id = ? AND IFNULL(variant_id, 0) = ?',
+    'SELECT id, quantity FROM cart_items WHERE cart_id = ? AND product_id = ? AND IFNULL(variant_id, 0) = ? AND IFNULL(option_id, 0) = ?',
   );
   const insertItem = db.prepare(
-    'INSERT INTO cart_items (cart_id, product_id, variant_id, quantity, created_at) VALUES (?, ?, ?, ?, ?)',
+    'INSERT INTO cart_items (cart_id, product_id, variant_id, option_id, quantity, created_at) VALUES (?, ?, ?, ?, ?, ?)',
   );
   const updateItem = db.prepare('UPDATE cart_items SET quantity = ? WHERE id = ?');
 
   const mergeTx = db.transaction(() => {
     for (const item of guestItems) {
-      const existing = findItem.get(userCart!.id, item.product_id, item.variant_id ?? 0) as
-        | { id: number; quantity: number }
-        | undefined;
+      const existing = findItem.get(
+        userCart!.id,
+        item.product_id,
+        item.variant_id ?? 0,
+        item.option_id ?? 0,
+      ) as { id: number; quantity: number } | undefined;
       if (existing) {
         updateItem.run(Math.min(existing.quantity + item.quantity, 99), existing.id);
       } else {
-        insertItem.run(userCart!.id, item.product_id, item.variant_id, item.quantity, nowIso());
+        insertItem.run(
+          userCart!.id,
+          item.product_id,
+          item.variant_id,
+          item.option_id,
+          item.quantity,
+          nowIso(),
+        );
       }
     }
     db.prepare('DELETE FROM carts WHERE id = ?').run(guest.id);
