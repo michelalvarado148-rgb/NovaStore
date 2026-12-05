@@ -85,6 +85,9 @@ export default async function CartPage({
                     {line.variant_name ? (
                       <p className="mt-0.5 text-xs text-purple-300">{line.variant_name}</p>
                     ) : null}
+                    {line.option_name ? (
+                      <p className="mt-0.5 text-xs font-semibold text-fuchsia-300">{line.option_name}</p>
+                    ) : null}
                     <p className="mt-1 text-xs text-slate-400">
                       {line.custom_qty
                         ? formatUnitPrice(line.unit_price_cents)
