@@ -215,16 +215,25 @@ function PassesGrid({
 }
 
 /** Apps y software: tarjetas con icono y características. */
-function AppsGrid({ products, offers }: { products: Product[]; offers: Offer[] }) {
+function AppsGrid({
+  products,
+  offers,
+  optionsMap,
+  backPath,
+}: {
+  products: Product[];
+  offers: Offer[];
+  optionsMap: Map<number, ProductOption[]>;
+  backPath: string;
+}) {
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       {products.map((product, index) => {
         const pricing = computePricing(product, offers);
         const features = splitBenefits(product.description, 3);
         return (
-          <Link
+          <div
             key={product.id}
-            href={`/producto/${product.slug}`}
             className="card-product animate-fade-up p-4"
             style={{ animationDelay: `${Math.min(index, 8) * 55}ms` }}
           >
@@ -254,13 +263,21 @@ function AppsGrid({ products, offers }: { products: Product[]; offers: Offer[] }
                 ))}
               </ul>
             ) : null}
-            <div className="mt-3 flex items-center justify-between">
+            <div className="mt-3 flex items-center justify-between gap-2">
               <StockLine product={product} />
-              <span className="btn btn-primary btn-sm" aria-hidden="true">
-                Ver licencia
-              </span>
+              <ProductBuy
+                productId={product.id}
+                productName={product.name}
+                priceCents={pricing.priceCents}
+                comparePriceCents={pricing.comparePriceCents ?? null}
+                backPath={backPath}
+                className="btn btn-primary btn-sm"
+                label="COMPRAR"
+                soldOut={product.stock !== null && product.stock <= 0}
+                options={optionsMap.get(product.id) ?? []}
+              />
             </div>
-          </Link>
+          </div>
         );
       })}
     </div>
@@ -544,7 +561,12 @@ export default async function CategoryPage({
               }
             />
           ) : kind === 'apps' ? (
-            <AppsGrid products={products} offers={offers} />
+            <AppsGrid
+              products={products}
+              offers={offers}
+              optionsMap={categoryOptions}
+              backPath={`/categoria/${category.slug}`}
+            />
           ) : kind === 'streaming' ? (
             <div className="grid gap-2 xl:grid-cols-2">
               {products.map((product, index) => (
