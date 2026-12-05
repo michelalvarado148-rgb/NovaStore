@@ -31,8 +31,6 @@ export default async function HomePage() {
   const discounted = priced
     .filter((row) => row.pricing.discountPercent > 0)
     .sort((a, b) => b.pricing.discountPercent - a.pricing.discountPercent);
-  const featured = getProducts({ featuredOnly: true, limit: 8 });
-  const showcase = featured.length > 0 ? featured : products.slice(0, 6);
   const recent = getRecentPurchases(4);
   // Banner de comunidad: solo con el enlace del canal de WhatsApp configurado.
   const whatsappChannel = settings.whatsapp_url || '';
@@ -120,35 +118,6 @@ export default async function HomePage() {
           </Link>
         </div>
         <CategoryRail categories={categories} />
-      </section>
-
-      <section className="ns-shell mt-6">
-        <div className="ns-sec-head">
-          <svg viewBox="0 0 24 24" className="ns-sec-ico h-4 w-4" fill="currentColor">
-            <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3Z" />
-          </svg>
-          <h2 className="ns-sec-title">Productos destacados</h2>
-          <Link href="/productos" className="ns-sec-link">
-            Ver todos
-          </Link>
-        </div>
-
-        {showcase.length === 0 ? (
-          <p className="ns-empty">Todavía no hay productos publicados. Vuelve pronto.</p>
-        ) : (
-          <div className="ns-grid">
-            {showcase.map((product, index) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                offers={offers}
-                variant="shop"
-                index={index}
-                duration={durationLabels.get(product.id) ?? null}
-              />
-            ))}
-          </div>
-        )}
       </section>
 
       {discounted.length > 0 ? (
