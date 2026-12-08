@@ -58,7 +58,7 @@ export default function ImagePicker({
 }: {
   name?: string;
   label?: string;
-  folder?: 'productos' | 'categorias' | 'pagos' | 'mantenimiento' | 'opciones';
+  folder?: 'productos' | 'categorias' | 'pagos' | 'mantenimiento' | 'opciones' | 'banner';
   defaultValue?: string;
 }) {
   const inputId = useId();
