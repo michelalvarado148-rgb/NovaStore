@@ -20,6 +20,8 @@ export type VirtualNumberItem = {
   flag: string;
   /** Servicio del número (WhatsApp, SMS, Telegram…). */
   service: string | null;
+  /** Duración configurada en el inventario (1 mes, 15 días…). */
+  duration: string | null;
 };
 
 const MAX_QTY = 20;
@@ -76,6 +78,7 @@ export default function VirtualNumbersPicker({
 }) {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [quantity, setQuantity] = useState(1);
+  const [serviceFilter, setServiceFilter] = useState<string | null>(null);
 
   const selected = useMemo(
     () => items.find((item) => item.id === selectedId) ?? null,
@@ -92,6 +95,20 @@ export default function VirtualNumbersPicker({
     [items],
   );
 
+  // Tipos de número disponibles (WhatsApp, WhatsApp Business, SMS…).
+  const services = useMemo(
+    () =>
+      Array.from(
+        new Set(items.map((item) => item.service).filter((value): value is string => Boolean(value))),
+      ),
+    [items],
+  );
+
+  const visibleItems = useMemo(
+    () => (serviceFilter ? items.filter((item) => item.service === serviceFilter) : items),
+    [items, serviceFilter],
+  );
+
   const maxQty = selected
     ? selected.stock === null
       ? MAX_QTY
@@ -101,6 +118,11 @@ export default function VirtualNumbersPicker({
   function select(id: number) {
     setSelectedId(id);
     setQuantity(1);
+  }
+
+  function filterByType(service: string | null) {
+    setServiceFilter(service);
+    if (service && selected && selected.service !== service) setSelectedId(null);
   }
 
   return (
@@ -133,9 +155,34 @@ export default function VirtualNumbersPicker({
         </div>
       </header>
 
+      {/* TIPO DE NÚMERO */}
+      {services.length > 1 ? (
+        <div className="vn-filters" role="group" aria-label="Tipo de número">
+          <button
+            type="button"
+            onClick={() => filterByType(null)}
+            aria-pressed={serviceFilter === null}
+            className={`vn-filter${serviceFilter === null ? ' is-active' : ''}`}
+          >
+            Todos
+          </button>
+          {services.map((service) => (
+            <button
+              key={service}
+              type="button"
+              onClick={() => filterByType(service)}
+              aria-pressed={serviceFilter === service}
+              className={`vn-filter${serviceFilter === service ? ' is-active' : ''}`}
+            >
+              {service}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
       {/* CUADRÍCULA DE PAÍSES */}
       <div className="vn-grid">
-        {items.map((item) => {
+        {visibleItems.map((item) => {
           const soldOut = item.stock !== null && item.stock <= 0;
           const isSelected = item.id === selectedId;
           const stock = availability(item.stock);
@@ -176,6 +223,7 @@ export default function VirtualNumbersPicker({
               <span className="vn-body">
                 <span className="vn-country">{item.country}</span>
                 {item.service ? <span className="vn-service">{item.service}</span> : null}
+                {item.duration ? <span className="vn-duration">⏱ {item.duration}</span> : null}
 
                 <span className="vn-price-row">
                   {compare ? <span className="vn-compare">{formatPEN(compare)}</span> : null}
@@ -224,6 +272,9 @@ export default function VirtualNumbersPicker({
                 {selected.service ? (
                   <span className="vn-bar-service">{selected.service}</span>
                 ) : null}
+                {selected.duration ? (
+                  <span className="vn-bar-service">⏱ {selected.duration}</span>
+                ) : null}
               </span>
               <span className="vn-bar-total">{formatPEN(selected.priceCents * quantity)}</span>
             </div>
@@ -253,6 +304,11 @@ export default function VirtualNumbersPicker({
                 {selected.stock !== null ? ` · ${availability(selected.stock).text}` : ''}
               </span>
             </div>
+
+            <p className="vn-manual">
+              Entrega manual: el administrador verifica tu pago y te entrega el número desde el
+              panel. Lo verás en «Mis compras» con el icono de ojo.
+            </p>
 
             <button type="submit" className="vn-cta">
               CONTINUAR CON LA COMPRA »
