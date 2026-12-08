@@ -4,8 +4,7 @@ import WhatsAppBanner from '@/components/home/WhatsAppBanner';
 import MaintenanceScreen from '@/components/MaintenanceScreen';
 import { isStoreClosed } from '@/lib/maintenance';
 import { getFreeFireHomeData } from '@/lib/home-freefire';
-import { getRecentPurchases, getSettings } from '@/lib/catalog';
-import { maskName, timeAgo } from '@/lib/format';
+import { getSettings } from '@/lib/catalog';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Inicio' };
@@ -15,7 +14,6 @@ export default async function HomePage() {
 
   const settings = getSettings();
   const data = getFreeFireHomeData();
-  const recent = getRecentPurchases(4);
   const whatsappChannel = settings.whatsapp_url || '';
 
   const heroTitle = data?.bannerTitle ?? 'NOVASTORE · TIENDA DIGITAL';
@@ -100,31 +98,6 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
-
-      {recent.length > 0 ? (
-        <section className="ns-shell mt-6">
-          <div className="ns-panel">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="ns-panel-title">Compras recientes</h2>
-              <span className="ns-panel-sub">En tiempo real</span>
-            </div>
-            <div className="ns-list">
-              {recent.map((purchase) => (
-                <div className="ns-list-item" key={`${purchase.order_number}-${purchase.product_name}`}>
-                  <span className="ns-avatar">{maskName(purchase.buyer).slice(0, 2).toUpperCase()}</span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[0.76rem] font-semibold text-white">{purchase.product_name}</p>
-                    <p className="text-[0.66rem] text-[#8a9bb0]">
-                      {maskName(purchase.buyer)} · Pedido #{purchase.order_number}
-                    </p>
-                  </div>
-                  <span className="text-[0.62rem] text-[#5f7d99]">{timeAgo(purchase.created_at)}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-      ) : null}
 
       <section className="ns-shell mt-6">
         <div className="ns-cta">
