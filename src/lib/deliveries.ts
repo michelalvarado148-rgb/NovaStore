@@ -90,9 +90,9 @@ export function saveOrderDelivery(
 
   getDb()
     .prepare(
-      'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+      'INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at',
     )
-    .run(deliveryKey(orderId), JSON.stringify(delivery));
+    .run(deliveryKey(orderId), JSON.stringify(delivery), delivery.updatedAt);
 
   return { ok: true, delivery };
 }
