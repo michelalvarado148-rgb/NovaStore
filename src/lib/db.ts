@@ -288,6 +288,29 @@ CREATE TABLE IF NOT EXISTS backup_settings (
   value TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
+
+-- Inventario privado de números virtuales. El número real NUNCA se publica:
+-- el catálogo solo muestra cuántos hay disponibles por país y servicio.
+CREATE TABLE IF NOT EXISTS virtual_numbers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  product_id INTEGER REFERENCES products(id) ON DELETE SET NULL,
+  country TEXT NOT NULL,
+  service TEXT NOT NULL DEFAULT 'WhatsApp',
+  phone TEXT NOT NULL,
+  provider TEXT NOT NULL DEFAULT '',
+  price_cents INTEGER NOT NULL DEFAULT 0 CHECK (price_cents >= 0),
+  duration_label TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'disponible'
+    CHECK (status IN ('disponible', 'reservado', 'vendido')),
+  order_id INTEGER REFERENCES orders(id) ON DELETE SET NULL,
+  assigned_at TEXT,
+  notes TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_virtual_numbers_phone ON virtual_numbers(phone);
+CREATE INDEX IF NOT EXISTS idx_virtual_numbers_status ON virtual_numbers(status);
+CREATE INDEX IF NOT EXISTS idx_virtual_numbers_product ON virtual_numbers(product_id);
 `;
 
 export function nowIso(): string {
