@@ -1,5 +1,6 @@
 import { getSettings } from '@/lib/catalog';
 import { saveSettingsAction } from '@/app/actions/admin';
+import ImagePicker from '@/components/admin/ImagePicker';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Configuración de la tienda' };
@@ -59,6 +60,18 @@ export default async function AdminSettingsPage({
           <span>Prefijo de número de pedido</span>
           <input name="order_prefix" defaultValue={settings.order_prefix ?? 'NV'} maxLength={6} />
         </label>
+        <div className="md:col-span-2">
+          <ImagePicker
+            name="hero_banner_image"
+            label="Imagen del banner superior (página principal)"
+            folder="banner"
+            defaultValue={settings.hero_banner_image ?? ''}
+          />
+          <small className="text-[0.68rem] text-[#8a9bb0]">
+            Sube la foto desde la galería del celular. Se guarda en Supabase y se aplica al guardar.
+            Si la dejas vacía, el banner muestra el degradado morado de NovaStore.
+          </small>
+        </div>
         <label className="field md:col-span-2">
           <span>Título del banner principal</span>
           <input name="hero_title" defaultValue={settings.hero_title ?? ''} />
