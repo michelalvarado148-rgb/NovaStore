@@ -359,10 +359,16 @@ export default async function CategoryPage({
   const categoryOptions: Map<number, ProductOption[]> = getOptionsForProducts(
     products.map((product) => product.id)
   );
+  const numberInventory = numbersStore
+    ? productInventoryMeta(products.map((product) => product.id))
+    : new Map<number, { available: number; duration: string | null; service: string | null }>();
   const numberItems = numbersStore
     ? products.map((product) => {
         const pricing = computePricing(product, offers);
         const country = detectCountry(product.name);
+        const inventory = numberInventory.get(product.id);
+        const service =
+          detectService(product.name, product.description ?? '') ?? inventory?.service ?? null;
         return {
           id: product.id,
           name: product.name,
@@ -370,10 +376,11 @@ export default async function CategoryPage({
           priceCents: pricing.priceCents,
           comparePriceCents: pricing.comparePriceCents ?? null,
           discountPercent: pricing.discountPercent,
-          stock: product.stock,
+          stock: inventory ? inventory.available : product.stock,
           country: country.name,
           flag: country.flag,
-          service: detectService(product.name, product.description ?? ''),
+          service,
+          duration: inventory?.duration ?? null,
         };
       })
     : [];
