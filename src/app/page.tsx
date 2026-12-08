@@ -1,20 +1,11 @@
 import Link from 'next/link';
-import ProductCard from '@/components/ProductCard';
-import { getDurationLabels } from '@/lib/product-duration';
-import CategoryGrid from '@/components/home/CategoryGrid';
-import BannerCarousel, { type BannerSlide } from '@/components/home/BannerCarousel';
+import FreeFireCatalog from '@/components/home/FreeFireCatalog';
 import WhatsAppBanner from '@/components/home/WhatsAppBanner';
 import MaintenanceScreen from '@/components/MaintenanceScreen';
 import { isStoreClosed } from '@/lib/maintenance';
-import {
-  computePricing,
-  getActiveOffers,
-  getProducts,
-  getRecentPurchases,
-  getRootCategories,
-  getSettings,
-} from '@/lib/catalog';
-import { formatPEN, maskName, timeAgo } from '@/lib/format';
+import { getFreeFireHomeData } from '@/lib/home-freefire';
+import { getRecentPurchases, getSettings } from '@/lib/catalog';
+import { maskName, timeAgo } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Inicio' };
@@ -23,140 +14,64 @@ export default async function HomePage() {
   if (await isStoreClosed()) return <MaintenanceScreen />;
 
   const settings = getSettings();
-  const categories = getRootCategories();
-  const offers = getActiveOffers();
-  const products = getProducts({ limit: 200 });
-  const priced = products.map((product) => ({ product, pricing: computePricing(product, offers) }));
-  const durationLabels = getDurationLabels(products.map((product) => product.id));
-  const discounted = priced
-    .filter((row) => row.pricing.discountPercent > 0)
-    .sort((a, b) => b.pricing.discountPercent - a.pricing.discountPercent);
+  const data = getFreeFireHomeData();
   const recent = getRecentPurchases(4);
-  // Banner de comunidad: solo con el enlace del canal de WhatsApp configurado.
   const whatsappChannel = settings.whatsapp_url || '';
 
-  /* ---------------- Banners: solo con contenido real ---------------- */
-  const slides: BannerSlide[] = [
-    {
-      id: 'bienvenida',
-      eyebrow: 'NOVASTORE · TIENDA DIGITAL',
-      title: 'Todo lo que necesitas en un solo lugar',
-      subtitle: 'Números virtuales, social boost, streaming, software y servicios digitales con entrega verificada.',
-      ctaLabel: 'Explorar la tienda',
-      ctaHref: '/productos',
-      mark: 'NS',
-    },
-  ];
-
-  const topOffer = discounted[0];
-  if (topOffer) {
-    slides.push({
-      id: `oferta-${topOffer.product.id}`,
-      eyebrow: 'Oferta del día',
-      title: topOffer.product.name,
-      subtitle: topOffer.product.description || 'Precio especial por tiempo limitado.',
-      meta: `-${topOffer.pricing.discountPercent}% · ${formatPEN(topOffer.pricing.priceCents)}`,
-      ctaLabel: 'Compra aquí',
-      ctaHref: '/productos?ofertas=1',
-      imageUrl: topOffer.product.image_url,
-      mark: 'SALE',
-    });
-  }
-
-  const heroCategory = categories.find((category) => Boolean(category.image_url)) ?? categories[0];
-  if (heroCategory) {
-    slides.push({
-      id: `categoria-${heroCategory.id}`,
-      eyebrow: 'Categoría destacada',
-      title: heroCategory.name,
-      subtitle: `Explora ${heroCategory.name} y recibe tu compra al instante.`,
-      ctaLabel: 'Ver productos',
-      ctaHref: `/categoria/${heroCategory.slug}`,
-      imageUrl: heroCategory.image_url,
-      mark: heroCategory.name.slice(0, 2).toUpperCase(),
-    });
-  }
-
-  const newest = products[0];
-  if (newest) {
-    slides.push({
-      id: `nuevo-${newest.id}`,
-      eyebrow: 'Recién llegado',
-      title: newest.name,
-      subtitle: newest.description || 'Nuevo producto disponible en NovaStore.',
-      meta: formatPEN(computePricing(newest, offers).priceCents),
-      ctaLabel: 'Ver catálogo',
-      ctaHref: '/productos',
-      imageUrl: newest.image_url,
-      mark: 'NEW',
-    });
-  }
-
-  if (slides.length === 0) {
-    slides.push({
-      id: 'bienvenida',
-      eyebrow: 'NovaStore',
-      title: 'Todo lo digital, al instante',
-      subtitle: 'Juegos, streaming, apps y números virtuales con entrega inmediata.',
-      ctaLabel: 'Ver catálogo',
-      ctaHref: '/productos',
-      mark: 'NS',
-    });
-  }
+  const heroTitle = data?.bannerTitle ?? 'NOVASTORE · TIENDA DIGITAL';
+  const heroSubtitle =
+    data?.bannerSubtitle ??
+    'Tu tienda de productos digitales con entrega verificada por el administrador.';
+  const heroEyebrow = data?.bannerEyebrow ?? 'NOVASTORE';
+  const heroImage = data?.bannerImage ?? '';
+  const heroHref = data ? `/categoria/${data.rootSlug}` : '/categorias';
+  const heroCta = data ? `Ver ${data.rootName}` : 'Ver categorías';
 
   return (
     <div className="ns-home">
-      <h1 className="ns-sr">NovaStore · productos digitales con entrega inmediata</h1>
-
       <div className="ns-shell pt-3">
-        <BannerCarousel slides={slides} />
+        <section className="ns-hero2" aria-label="Banner principal">
+          {heroImage ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img className="ns-hero2-img" src={heroImage} alt="" loading="eager" />
+          ) : null}
+          <span className="ns-hero2-glow" aria-hidden="true" />
+          <div className="ns-hero2-body">
+            <span className="ns-hero2-eyebrow">{heroEyebrow}</span>
+            <h1 className="ns-hero2-title">{heroTitle}</h1>
+            <p className="ns-hero2-sub">{heroSubtitle}</p>
+            <div className="ns-hero2-actions">
+              <Link href={heroHref} className="ns-banner-cta">
+                {heroCta}
+                <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M5 12h14M13 6l6 6-6 6" />
+                </svg>
+              </Link>
+              <Link href="/cuenta/saldo" className="ns-hero2-ghost">
+                Añadir saldo
+              </Link>
+            </div>
+          </div>
+        </section>
       </div>
 
       <WhatsAppBanner href={whatsappChannel} />
 
-      <section className="ns-shell mt-6">
-        <div className="ns-sec-head">
-          <svg viewBox="0 0 24 24" className="ns-sec-ico h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-            <rect x="4" y="4" width="7" height="7" rx="1.6" />
-            <rect x="13" y="4" width="7" height="7" rx="1.6" />
-            <rect x="4" y="13" width="7" height="7" rx="1.6" />
-            <rect x="13" y="13" width="7" height="7" rx="1.6" />
-          </svg>
-          <h2 className="ns-sec-title">Categorías</h2>
-          <Link href="/categorias" className="ns-sec-link">
-            Ver todas
-          </Link>
-        </div>
-        <CategoryGrid categories={categories} />
-      </section>
-
-      {discounted.length > 0 ? (
+      {data ? (
+        <FreeFireCatalog data={data} />
+      ) : (
         <section className="ns-shell mt-6">
-          <div className="ns-sec-head">
-            <svg viewBox="0 0 24 24" className="ns-sec-ico h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M20 12 12 20 4 12V4h8z" />
-              <circle cx="8.5" cy="8.5" r="1.3" />
-            </svg>
-            <h2 className="ns-sec-title">Ofertas y descuentos</h2>
-            <Link href="/productos?ofertas=1" className="ns-sec-link">
-              Ver ofertas
+          <div className="ns-ff-empty">
+            <p>Todavía no hay una categoría de Free Fire con productos publicados.</p>
+            <p className="ns-ff-empty-sub">
+              Cuando el administrador la cree y agregue productos, aparecerá aquí automáticamente.
+            </p>
+            <Link href="/categorias" className="ns-btn ns-btn-primary mt-3 inline-flex">
+              Ver todas las categorías
             </Link>
           </div>
-          <div className="flex gap-3 overflow-x-auto pb-1">
-            {discounted.slice(0, 8).map((row, index) => (
-              <div key={row.product.id} className="w-[9.6rem] shrink-0">
-                <ProductCard
-                  product={row.product}
-                  offers={offers}
-                  variant="shop"
-                  index={index}
-                  duration={durationLabels.get(row.product.id) ?? null}
-                />
-              </div>
-            ))}
-          </div>
         </section>
-      ) : null}
+      )}
 
       <section className="ns-shell mt-6">
         <div className="ns-benefits">
