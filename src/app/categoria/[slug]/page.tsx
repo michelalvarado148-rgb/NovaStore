@@ -5,6 +5,7 @@ import ProductCard from '@/components/ProductCard';
 import ProductBuy from '@/components/ProductBuy';
 import FreeFirePicker from '@/components/FreeFirePicker';
 import VirtualNumbersPicker from '@/components/VirtualNumbersPicker';
+import { productInventoryMeta } from '@/lib/virtual-numbers';
 import { freeFireRootCategoryId, groupFreeFireItems } from '@/lib/freefire-sections';
 import { getDurationLabels } from '@/lib/product-duration';
 import { getOptionsForProducts, type ProductOption } from '@/lib/product-options';
