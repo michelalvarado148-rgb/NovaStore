@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import ProductCard from '@/components/ProductCard';
 import { getDurationLabels } from '@/lib/product-duration';
-import CategoryRail from '@/components/home/CategoryRail';
+import CategoryGrid from '@/components/home/CategoryGrid';
 import BannerCarousel, { type BannerSlide } from '@/components/home/BannerCarousel';
 import WhatsAppBanner from '@/components/home/WhatsAppBanner';
 import MaintenanceScreen from '@/components/MaintenanceScreen';
@@ -36,7 +36,17 @@ export default async function HomePage() {
   const whatsappChannel = settings.whatsapp_url || '';
 
   /* ---------------- Banners: solo con contenido real ---------------- */
-  const slides: BannerSlide[] = [];
+  const slides: BannerSlide[] = [
+    {
+      id: 'bienvenida',
+      eyebrow: 'NOVASTORE · TIENDA DIGITAL',
+      title: 'Todo lo que necesitas en un solo lugar',
+      subtitle: 'Números virtuales, social boost, streaming, software y servicios digitales con entrega verificada.',
+      ctaLabel: 'Explorar la tienda',
+      ctaHref: '/productos',
+      mark: 'NS',
+    },
+  ];
 
   const topOffer = discounted[0];
   if (topOffer) {
@@ -117,7 +127,7 @@ export default async function HomePage() {
             Ver todas
           </Link>
         </div>
-        <CategoryRail categories={categories} />
+        <CategoryGrid categories={categories} />
       </section>
 
       {discounted.length > 0 ? (
@@ -152,9 +162,10 @@ export default async function HomePage() {
         <div className="ns-benefits">
           <div className="ns-benefit">
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12l1-8.5Z" />
+              <circle cx="12" cy="12" r="8.5" />
+              <path d="M12 7.5V12l3 2" />
             </svg>
-            <span>Entrega rápida</span>
+            <span>Entrega manual</span>
           </div>
           <div className="ns-benefit">
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
