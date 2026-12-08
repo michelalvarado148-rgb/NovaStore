@@ -443,6 +443,7 @@ export async function saveSettingsAction(formData: FormData) {
     'order_prefix',
     'hero_title',
     'hero_subtitle',
+    'hero_banner_image',
     'announcement',
   ];
   const entries: Record<string, string> = {};
