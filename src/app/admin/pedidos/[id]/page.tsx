@@ -3,7 +3,9 @@ import { notFound } from 'next/navigation';
 import { getOrderById } from '@/lib/orders';
 import { readDuration } from '@/lib/product-duration';
 import { restoreStockAction, updateOrderAction, deleteOrderDeliveryAction } from '@/app/actions/admin';
+import { assignVirtualNumberAction } from '@/app/actions/virtual-numbers';
 import { getOrderDelivery } from '@/lib/deliveries';
+import { getVirtualNumbersForOrder, listAssignableNumbers, listVirtualNumbers } from '@/lib/virtual-numbers';
 import OrderDeliveryForm from '@/components/admin/OrderDeliveryForm';
 import OrderNoticeAnswers from '@/components/OrderNoticeAnswers';
 import ProductDurationBadge from '@/components/ProductDurationBadge';
@@ -31,6 +33,17 @@ export default async function AdminOrderDetailPage({
   const order = getOrderById(Number(id));
   if (!order) notFound();
   const delivery = getOrderDelivery(order.id);
+
+  // Números virtuales: solo aparecen en pedidos de esa categoría.
+  const orderProductIds = order.items
+    .map((item) => item.product_id)
+    .filter((value): value is number => typeof value === 'number' && value > 0);
+  const orderNumbers = getVirtualNumbersForOrder(order.id);
+  const allNumbers = listVirtualNumbers();
+  const isNumberOrder =
+    orderNumbers.length > 0 ||
+    allNumbers.some((item) => item.product_id !== null && orderProductIds.includes(item.product_id));
+  const assignable = isNumberOrder ? listAssignableNumbers(orderProductIds) : [];
 
   return (
     <div className="space-y-4">
@@ -228,6 +241,76 @@ export default async function AdminOrderDetailPage({
           delivered={order.status === 'entregado'}
         />
       </section>
+
+      {isNumberOrder ? (
+        <section className="panel mt-5 p-5">
+          <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-purple-300">
+            Número virtual del pedido
+          </h2>
+          <p className="mb-3 mt-1 text-xs text-slate-400">
+            Confirma el pago y asigna un número disponible. Al asignarlo, el número queda vendido, el
+            pedido pasa a entregado y el cliente ve el número en «Mis compras». La entrega es manual.
+          </p>
+
+          {orderNumbers.length > 0 ? (
+            <ul className="mb-4 space-y-2 text-sm">
+              {orderNumbers.map((item) => (
+                <li
+                  key={item.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2"
+                >
+                  <span className="font-mono text-white">{item.phone}</span>
+                  <span className="text-xs text-slate-400">
+                    {item.country} · {item.service}
+                    {item.duration_label ? ` · ${item.duration_label}` : ''}
+                  </span>
+                  <span
+                    className={
+                      item.status === 'vendido'
+                        ? 'badge badge-ok'
+                        : 'badge'
+                    }
+                  >
+                    {item.status === 'vendido' ? 'Vendido / entregado' : 'Reservado'}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mb-4 text-xs text-amber-300">Todavía no hay un número asignado a este pedido.</p>
+          )}
+
+          {assignable.length === 0 ? (
+            <p className="text-sm text-slate-400">
+              No hay números disponibles en el inventario. Registra uno en «Números virtuales».
+            </p>
+          ) : (
+            <form action={assignVirtualNumberAction} className="flex flex-wrap items-end gap-3">
+              <input type="hidden" name="order_id" value={order.id} />
+              <label className="field flex-1">
+                <span>Número disponible</span>
+                <select name="number_id" defaultValue="" required className="w-full">
+                  <option value="" disabled>
+                    Selecciona un número
+                  </option>
+                  {assignable.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.country} · {item.service} · {item.phone}
+                      {item.duration_label ? ` · ${item.duration_label}` : ''}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button type="submit" name="mode" value="asignar" className="btn btn-primary">
+                Asignar y entregar
+              </button>
+              <button type="submit" name="mode" value="reservar" className="btn btn-ghost">
+                Solo reservar
+              </button>
+            </form>
+          )}
+        </section>
+      ) : null}
     </div>
   );
 }
