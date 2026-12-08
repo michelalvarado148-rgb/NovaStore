@@ -49,7 +49,9 @@ export async function POST(request: Request) {
           ? 'mantenimiento'
           : folderRaw === 'opciones'
             ? 'opciones'
-            : 'productos';
+            : folderRaw === 'banner'
+              ? 'banner'
+              : 'productos';
 
   try {
     const saved = await saveImage(buffer, validation.kind, folder);
