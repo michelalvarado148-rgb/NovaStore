@@ -2968,3 +2968,52 @@ button.ns-buy {
   font: inherit;
   cursor: pointer;
 }
+
+/* ── Números virtuales: filtro por tipo, duración y entrega manual ── */
+.vn-filters {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  padding: 0.1rem 0 0.7rem;
+  scrollbar-width: none;
+}
+.vn-filters::-webkit-scrollbar { display: none; }
+.vn-filter {
+  flex: 0 0 auto;
+  border: 1px solid rgba(168, 85, 247, 0.35);
+  background: rgba(88, 28, 135, 0.18);
+  color: #e9d5ff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 0.42rem 0.8rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+.vn-filter:hover { border-color: rgba(168, 85, 247, 0.7); }
+.vn-filter.is-active {
+  background: linear-gradient(135deg, #7c3aed, #a855f7);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 0 16px rgba(168, 85, 247, 0.45);
+}
+.vn-duration {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #7dd3fc;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  border-radius: 999px;
+  padding: 0.12rem 0.42rem;
+}
+.vn-manual {
+  margin: 0.5rem 0 0.7rem;
+  font-size: 0.68rem;
+  line-height: 1.45;
+  color: #c4b5fd;
+}
