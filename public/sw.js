@@ -1,4 +1,4 @@
-/* Service worker de NOVASTORE: recibe los push del administrador y abre la
+/* Service worker de NEXUS MARKET: recibe los push del administrador y abre la
  * sección correspondiente al tocar la notificación. */
 
 self.addEventListener('install', (event) => {
@@ -14,10 +14,10 @@ self.addEventListener('push', (event) => {
   try {
     data = event.data ? event.data.json() : {};
   } catch (error) {
-    data = { title: 'NOVASTORE', body: event.data ? event.data.text() : '' };
+    data = { title: 'NEXUS MARKET', body: event.data ? event.data.text() : '' };
   }
 
-  const title = data.title || 'NOVASTORE';
+  const title = data.title || 'NEXUS MARKET';
   const options = {
     body: data.body || '',
     icon: '/icons/icon-192.png',

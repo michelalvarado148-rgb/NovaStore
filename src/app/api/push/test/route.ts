@@ -28,7 +28,7 @@ export async function POST() {
     key: `prueba:${Date.now()}`,
     kind: 'prueba',
     title: '🔔 NOTIFICACIONES ACTIVAS',
-    body: 'Aviso de prueba de NOVASTORE. Recibirás aquí los pedidos, recargas y comprobantes.',
+    body: 'Aviso de prueba de NEXUS MARKET. Recibirás aquí los pedidos, recargas y comprobantes.',
     url: '/admin/notificaciones',
     tag: 'prueba',
   });

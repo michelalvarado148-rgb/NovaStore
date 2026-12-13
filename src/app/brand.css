@@ -225,3 +225,22 @@
     transition: none !important;
   }
 }
+
+/* ============================================================
+   Marca NEXUS MARKET — emblema y wordmark
+   Paleta oficial: negro profundo, morado neón y plateado.
+   ============================================================ */
+.ns-brand { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
+.ns-brand-mark { height: 2.15rem; width: 2.15rem; flex-shrink: 0; object-fit: cover; border-radius: 0.7rem; border: 1px solid rgba(217, 219, 230, 0.38); background: #05030a; box-shadow: 0 0 16px rgba(168, 85, 247, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.06); transition: box-shadow 0.3s ease, transform 0.3s ease; }
+.ns-brand:hover .ns-brand-mark { box-shadow: 0 0 26px rgba(168, 85, 247, 0.9), inset 0 0 0 1px rgba(255, 255, 255, 0.14); transform: scale(1.04); }
+.ns-brand-text { display: flex; flex-direction: column; gap: 0.18rem; min-width: 0; }
+.ns-brand-name { display: flex; gap: 0.3em; font-size: 0.98rem; font-weight: 900; line-height: 1; letter-spacing: 0.13em; }
+.ns-brand-silver { background: linear-gradient(180deg, #ffffff 0%, #e4e6ef 42%, #9aa0b4 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ns-brand-accent { color: #c084fc; text-shadow: 0 0 14px rgba(168, 85, 247, 0.85), 0 0 32px rgba(168, 85, 247, 0.45); }
+.ns-brand-sub { font-size: 0.58rem; font-weight: 700; letter-spacing: 0.3em; text-transform: uppercase; color: #b9a6e6; }
+.ns-splash-name span { color: #c084fc; text-shadow: 0 0 20px rgba(168, 85, 247, 0.95); }
+@media (max-width: 420px) {
+  .ns-brand-mark { height: 1.9rem; width: 1.9rem; border-radius: 0.6rem; }
+  .ns-brand-name { font-size: 0.86rem; letter-spacing: 0.1em; }
+  .ns-brand-sub { display: none; }
+}

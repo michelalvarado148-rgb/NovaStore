@@ -35,7 +35,7 @@ export async function POST(request: Request) {
 
   const file = form.get('file');
   if (!(file instanceof File) || file.size === 0) {
-    return fail('Selecciona un archivo JSON de respaldo de NOVASTORE.');
+    return fail('Selecciona un archivo JSON de respaldo de NEXUS MARKET.');
   }
   if (file.size > MAX_IMPORT_BYTES) {
     return fail('El archivo supera los 64 MB. Elige una copia más liviana.');

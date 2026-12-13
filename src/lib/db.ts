@@ -426,10 +426,10 @@ export async function warmPersistence(): Promise<void> {
 /* ------------------------------------------------------------------ */
 
 const DEFAULT_SETTINGS: Record<string, string> = {
-  store_name: 'NOVASTORE',
+  store_name: 'NEXUS MARKET',
   store_tagline: 'Tu tienda de productos digitales en Perú',
   hero_badge: 'Entrega inmediata 24/7',
-  hero_title: 'Productos digitales al instante, con la confianza de NOVASTORE',
+  hero_title: 'Productos digitales al instante, con la confianza de NEXUS MARKET',
   hero_subtitle:
     'Gift cards, streaming, aplicaciones, redes sociales y números virtuales. Compra en soles, sube tu comprobante y recibe tu producto al ser verificado.',
   telegram_url: 'https://t.me/novastore',
@@ -439,7 +439,7 @@ const DEFAULT_SETTINGS: Record<string, string> = {
   announcement:
     'Atención personalizada por Telegram · Verificamos cada comprobante antes de entregar',
   footer_note:
-    'NOVASTORE es una tienda independiente de productos digitales. No estamos afiliados a las marcas mencionadas.',
+    'NEXUS MARKET es una tienda independiente de productos digitales. No estamos afiliados a las marcas mencionadas.',
   order_prefix: 'NV',
 };
 
@@ -466,14 +466,14 @@ const DEFAULT_PAYMENT_METHODS = [
     code: 'tarjeta',
     name: 'Tarjeta bancaria',
     description: 'Transferencia o link de pago con tarjeta.',
-    account_info: 'BCP · 193-0000000-0-00 · NOVASTORE',
+    account_info: 'BCP · 193-0000000-0-00 · NEXUS MARKET',
     instructions:
       'Realiza la transferencia o solicita el link de pago por Telegram y adjunta el comprobante.',
     position: 3,
   },
   {
     code: 'saldo',
-    name: 'Saldo NOVASTORE',
+    name: 'Saldo NEXUS MARKET',
     description: 'Usa el saldo a favor de tu cuenta.',
     account_info: 'Saldo a favor en tu cuenta',
     instructions:
@@ -775,7 +775,7 @@ const SEED_PRODUCTS: SeedProduct[] = [
     name: 'Combo Digital Sorpresa',
     slug: 'combo-digital-sorpresa',
     description:
-      'Una selección de productos digitales con descuento. Ideal para probar la experiencia NOVASTORE.',
+      'Una selección de productos digitales con descuento. Ideal para probar la experiencia NEXUS MARKET.',
     price: 1000,
     stock: null,
     image: '/images/products/combo-digital-sorpresa.svg',
@@ -936,7 +936,7 @@ export function ensureAdmin(db: Db) {
       `INSERT INTO users (name, email, password_hash, phone, role, balance_cents, is_active, created_at, updated_at)
        VALUES (?, ?, ?, ?, 'admin', 0, 1, ?, ?)`,
     ).run(
-      'Administrador NOVASTORE',
+      'Administrador NEXUS MARKET',
       email,
       hashPassword(envPassword || DEFAULT_ADMIN_PASSWORD),
       (process.env.ADMIN_PHONE || '').trim() || null,

@@ -10,7 +10,7 @@ import {
 import { findFreeFireRootCategoryId } from './freefire-sections';
 
 /**
- * Datos de la portada de NOVASTORE.
+ * Datos de la portada de NEXUS MARKET.
  *
  * La portada NO lista productos: solo muestra la tarjeta de la categoría Free
  * Fire (con la imagen que el administrador sube en el panel) y sus
@@ -89,6 +89,6 @@ export function getFreeFireHomeData(): FreeFireHomeData | null {
     bannerSubtitle:
       (settings.hero_subtitle || '').trim() ||
       'Diamantes, pases y membresías con entrega verificada. Elige tu paquete y recibe tu compra al momento.',
-    bannerEyebrow: (settings.store_tagline || '').trim() || 'NOVASTORE · RECARGAS FREE FIRE',
+    bannerEyebrow: (settings.store_tagline || '').trim() || 'NEXUS MARKET · RECARGAS FREE FIRE',
   };
 }
