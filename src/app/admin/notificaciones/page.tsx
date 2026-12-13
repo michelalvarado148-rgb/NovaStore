@@ -42,7 +42,7 @@ export default async function AdminNotificationsPage() {
         <h1 className="mt-1 text-2xl font-black text-white">Notificaciones push</h1>
         <p className="mt-2 max-w-2xl text-sm text-slate-300">
           Avisos reales en tu teléfono, también con la tienda cerrada. Se envían únicamente a los
-          dispositivos que autorices en esta página y se guardan en la base de datos de NOVASTORE.
+          dispositivos que autorices en esta página y se guardan en la base de datos de NEXUS MARKET.
         </p>
       </header>
 
@@ -72,7 +72,7 @@ export default async function AdminNotificationsPage() {
         <h2 className="text-sm font-black uppercase tracking-wide text-white">Cómo funciona</h2>
         <ul className="mt-3 space-y-2 text-sm text-slate-300">
           <li>
-            • Al tocar la notificación, NOVASTORE se abre en el pedido, la recarga o los comprobantes
+            • Al tocar la notificación, NEXUS MARKET se abre en el pedido, la recarga o los comprobantes
             correspondientes.
           </li>
           <li>

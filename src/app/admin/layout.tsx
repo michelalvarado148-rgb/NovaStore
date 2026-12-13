@@ -33,14 +33,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/brand/logo-ns-192.png"
-            alt="NOVASTORE"
+            alt="NEXUS MARKET"
             width={52}
             height={52}
             className="ns-admin-logo"
           />
           <div>
             <p className="text-[0.65rem] font-bold uppercase tracking-[0.2em] text-fuchsia-300">
-              Panel administrativo · NOVASTORE
+              Panel administrativo · NEXUS MARKET
             </p>
             <p className="text-lg font-black text-white">{admin.name}</p>
           </div>

@@ -51,8 +51,8 @@ export default function HeaderBar({
     };
   }, [menuOpen]);
 
-  const name = (storeName || 'NOVASTORE').trim();
-  const isNova = name.replace(/\s+/g, '').toUpperCase() === 'NOVASTORE';
+  const name = (storeName || 'NEXUS MARKET').trim();
+  const isNova = name.replace(/\s+/g, '').toUpperCase() === 'NEXUS MARKET';
 
   return (
     <header className="ns-header">

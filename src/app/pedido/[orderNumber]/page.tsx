@@ -53,7 +53,7 @@ export default async function OrderPage({
           <p className="mt-1 text-sm text-emerald-100/80">
             {order.payment_method === 'saldo' ? (
               <>
-                Tu compra fue pagada con tu <strong>saldo NovaStore</strong> y el importe ya se
+                Tu compra fue pagada con tu <strong>saldo NEXUS MARKET</strong> y el importe ya se
                 descontó de tu cuenta. Guarda tu número de pedido: {order.order_number}.
               </>
             ) : (
@@ -206,7 +206,7 @@ export default async function OrderPage({
               </h3>
               {order.payment_method === 'saldo' ? (
                 <p className="mt-2 text-sm text-emerald-200">
-                  Pagado con saldo NovaStore. No se requiere comprobante para este pedido.
+                  Pagado con saldo NEXUS MARKET. No se requiere comprobante para este pedido.
                 </p>
               ) : order.proof ? (
                 <>

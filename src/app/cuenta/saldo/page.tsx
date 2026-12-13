@@ -43,7 +43,7 @@ export default async function BalancePage({
         <div className="ns-bal-card is-primary">
           <span className="ns-bal-label">Saldo disponible</span>
           <strong className="ns-bal-value">{formatPEN(user.balance_cents)}</strong>
-          <span className="ns-bal-foot">Listo para usar en tus compras de NovaStore</span>
+          <span className="ns-bal-foot">Listo para usar en tus compras de NEXUS MARKET</span>
         </div>
         <div className="ns-bal-card">
           <span className="ns-bal-label is-green">Total acreditado</span>

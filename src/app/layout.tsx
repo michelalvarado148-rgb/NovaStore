@@ -12,13 +12,13 @@ import { getCartCount } from '@/lib/cart';
 
 export const metadata: Metadata = {
   title: {
-    default: 'NOVASTORE · Productos digitales al instante',
-    template: '%s · NOVASTORE',
+    default: 'NEXUS MARKET · Productos digitales al instante',
+    template: '%s · NEXUS MARKET',
   },
   description:
-    'NOVASTORE es tu tienda de productos digitales en Perú: gift cards, streaming, aplicaciones, redes sociales y números virtuales. Paga en soles con Yape, Plin o tarjeta.',
+    'NEXUS MARKET es tu tienda de productos digitales en Perú: gift cards, streaming, aplicaciones, redes sociales y números virtuales. Paga en soles con Yape, Plin o tarjeta.',
   keywords: [
-    'NOVASTORE',
+    'NEXUS MARKET',
     'productos digitales',
     'gift cards',
     'streaming',
@@ -39,7 +39,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <BrandSplash />
         <div className="flex min-h-screen flex-col pb-[calc(5.75rem+env(safe-area-inset-bottom))] sm:pb-24">
-          <Header storeName={settings.store_name || 'NOVASTORE'} whatsappUrl={whatsappUrl} />
+          <Header storeName={settings.store_name || 'NEXUS MARKET'} whatsappUrl={whatsappUrl} />
           <main className="flex-1">{children}</main>
           <Footer settings={settings} />
         </div>

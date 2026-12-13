@@ -23,7 +23,7 @@ export default async function AdminSettingsPage({
       <form action={saveSettingsAction} className="panel grid gap-3 p-5 md:grid-cols-2">
         <label className="field">
           <span>Nombre de la tienda</span>
-          <input name="store_name" defaultValue={settings.store_name ?? 'NOVASTORE'} />
+          <input name="store_name" defaultValue={settings.store_name ?? 'NEXUS MARKET'} />
         </label>
         <label className="field">
           <span>Frase corta</span>
@@ -69,7 +69,7 @@ export default async function AdminSettingsPage({
           />
           <small className="text-[0.68rem] text-[#8a9bb0]">
             Sube la foto desde la galería del celular. Se guarda en Supabase y se aplica al guardar.
-            Si la dejas vacía, el banner muestra el degradado morado de NovaStore.
+            Si la dejas vacía, el banner muestra el degradado morado de NEXUS MARKET.
           </small>
         </div>
         <label className="field md:col-span-2">

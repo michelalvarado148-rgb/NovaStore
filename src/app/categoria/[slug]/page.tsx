@@ -47,10 +47,10 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const category = getCategoryBySlug(slug);
-  if (!category) return { title: 'Categoría no encontrada · NOVASTORE' };
+  if (!category) return { title: 'Categoría no encontrada · NEXUS MARKET' };
   return {
-    title: `${category.name} · NOVASTORE`,
-    description: category.description || `Compra ${category.name} en NOVASTORE.`,
+    title: `${category.name} · NEXUS MARKET`,
+    description: category.description || `Compra ${category.name} en NEXUS MARKET.`,
   };
 }
 
@@ -627,7 +627,7 @@ export default async function CategoryPage({
             <h3 className="text-sm font-extrabold text-white">Compra protegida</h3>
             <ul className="mt-3 space-y-2">
               {[
-                'Pago con saldo NovaStore, Yape o Plin.',
+                'Pago con saldo NEXUS MARKET, Yape o Plin.',
                 'Comprobante revisado por un administrador.',
                 'Soporte directo por el chat de la tienda.',
               ].map((item) => (

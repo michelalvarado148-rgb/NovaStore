@@ -1,15 +1,15 @@
 export default function Loading() {
   return (
-    <div className="ns-loader" role="status" aria-live="polite" aria-label="Cargando NOVASTORE">
+    <div className="ns-loader" role="status" aria-live="polite" aria-label="Cargando NEXUS MARKET">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/brand/logo-ns-192.png"
-        alt="NOVASTORE"
+        alt="NEXUS MARKET"
         width={84}
         height={84}
         className="ns-loader-logo"
       />
-      <p className="ns-loader-text">Cargando NOVASTORE</p>
+      <p className="ns-loader-text">Cargando NEXUS MARKET</p>
       <div className="ns-loader-bar" aria-hidden="true">
         <span />
       </div>

@@ -53,7 +53,7 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
       onFocusCapture={() => setPaused(true)}
       onBlurCapture={() => setPaused(false)}
       role="region"
-      aria-label="Promociones destacadas de NOVASTORE"
+      aria-label="Promociones destacadas de NEXUS MARKET"
     >
       <div className="relative">
         {slides.map((slide, i) => {

@@ -3,7 +3,7 @@ import { formatPEN } from '@/lib/format';
 import type { FreeFireHomeData } from '@/lib/home-freefire';
 
 /**
- * Portada de NOVASTORE.
+ * Portada de NEXUS MARKET.
  *
  * Muestra la tarjeta de la categoría Free Fire (con la imagen que el
  * administrador sube en el panel) y sus subcategorías reales. No lista

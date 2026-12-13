@@ -16,11 +16,11 @@ export default async function HomePage() {
   const data = getFreeFireHomeData();
   const whatsappChannel = settings.whatsapp_url || '';
 
-  const heroTitle = data?.bannerTitle ?? 'NOVASTORE · TIENDA DIGITAL';
+  const heroTitle = data?.bannerTitle ?? 'NEXUS MARKET · TIENDA DIGITAL';
   const heroSubtitle =
     data?.bannerSubtitle ??
     'Tu tienda de productos digitales con entrega verificada por el administrador.';
-  const heroEyebrow = data?.bannerEyebrow ?? 'NOVASTORE';
+  const heroEyebrow = data?.bannerEyebrow ?? 'NEXUS MARKET';
   const heroImage = data?.bannerImage ?? '';
   const heroHref = data ? `/categoria/${data.rootSlug}` : '/categorias';
   const heroCta = data ? `Ver ${data.rootName}` : 'Ver categorías';

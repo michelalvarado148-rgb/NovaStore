@@ -21,7 +21,7 @@ export default function WhatsAppBanner({ href }: { href?: string }) {
         </span>
 
         <div className="ns-wa-body">
-          <p className="ns-wa-eyebrow">Comunidad NovaStore</p>
+          <p className="ns-wa-eyebrow">Comunidad NEXUS MARKET</p>
           <h2 className="ns-wa-title">¡Únete a nuestro canal de WhatsApp!</h2>
           <p className="ns-wa-text">
             Entérate de nuestras ofertas, promociones, novedades y descuentos exclusivos

@@ -26,7 +26,7 @@ export default async function CheckoutPage({
   const user = await requireUser('/checkout');
   const { error } = await searchParams;
   const cart = await getCart();
-  // El checkout cobra únicamente con el saldo NovaStore: no hay métodos externos
+  // El checkout cobra únicamente con el saldo NEXUS MARKET: no hay métodos externos
   // ni comprobante. Las recargas (Yape, Plin, tarjeta) siguen en «Añadir saldo».
   const saldoMethod =
     getPaymentMethods(true).find((method) => method.code === 'saldo') ?? null;
@@ -58,7 +58,7 @@ export default async function CheckoutPage({
     <div className="shell py-8">
       <h1 className="text-2xl font-black tracking-tight sm:text-3xl">Confirmar pedido</h1>
       <p className="muted mt-1 text-sm">
-        Completa tus datos y confirma el pedido con tu saldo NovaStore: se descuenta al instante, sin
+        Completa tus datos y confirma el pedido con tu saldo NEXUS MARKET: se descuenta al instante, sin
         comprobante ni pago adicional.
       </p>
 
@@ -184,7 +184,7 @@ export default async function CheckoutPage({
           <Link href="/cuenta/saldo" className="btn btn-ghost mt-2 w-full">Añadir saldo</Link>
 
           <p className="mt-3 text-[0.7rem] leading-relaxed text-slate-500">
-            El pedido se cobra y registra al instante con tu saldo NovaStore. Si no tienes saldo
+            El pedido se cobra y registra al instante con tu saldo NEXUS MARKET. Si no tienes saldo
             suficiente, recárgalo en{' '}
             <strong className="text-slate-300">Añadir saldo</strong> y vuelve para confirmar.
             Soporte: {settings.contact_email || 'contacto de la tienda'}.

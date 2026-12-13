@@ -9,7 +9,7 @@ import {
 /**
  * Pantalla que ven los clientes mientras la tienda está en mantenimiento.
  * Se renderiza desde el servidor, así que no depende de JavaScript en el
- * dispositivo y mantiene el estilo negro/morado de NOVASTORE.
+ * dispositivo y mantiene el estilo negro/morado de NEXUS MARKET.
  */
 export default function MaintenanceScreen({ preview = false }: { preview?: boolean }) {
   const config = getMaintenanceConfig();
@@ -50,7 +50,7 @@ export default function MaintenanceScreen({ preview = false }: { preview?: boole
         </span>
 
         <h1 className="mt-4 max-w-3xl text-3xl font-black leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl animate-fade-up delay-2">
-          <span className="gradient-text">Estamos mejorando NOVASTORE</span>
+          <span className="gradient-text">Estamos mejorando NEXUS MARKET</span>
         </h1>
 
         <p className="mt-4 max-w-2xl text-[0.98rem] leading-relaxed text-slate-300 animate-fade-up delay-3">
@@ -63,7 +63,7 @@ export default function MaintenanceScreen({ preview = false }: { preview?: boole
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={config.image_url}
-                alt="Imagen de mantenimiento de NOVASTORE"
+                alt="Imagen de mantenimiento de NEXUS MARKET"
                 className="mx-auto max-h-40 w-auto rounded-xl object-contain"
               />
             </div>

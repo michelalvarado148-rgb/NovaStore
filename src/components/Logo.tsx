@@ -14,7 +14,7 @@ export default function Logo({ compact = false }: { compact?: boolean }) {
       </span>
       {!compact && (
         <span className="flex flex-col leading-none">
-          <span className="text-lg font-black tracking-[0.18em] text-white">NOVASTORE</span>
+          <span className="text-lg font-black tracking-[0.18em] text-white">NEXUS MARKET</span>
           <span className="text-[0.62rem] font-semibold uppercase tracking-[0.28em] text-purple-300/80">
             Digital Shop
           </span>

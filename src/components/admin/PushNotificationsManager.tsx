@@ -201,7 +201,7 @@ export default function PushNotificationsManager({
           </p>
           <h2 className="mt-1 text-xl font-black text-white">Tu teléfono como centro de avisos</h2>
           <p className="mt-1 max-w-xl text-sm text-slate-300">
-            Recibe pedidos, recargas y comprobantes aunque NOVASTORE esté cerrada. Solo llegan a los
+            Recibe pedidos, recargas y comprobantes aunque NEXUS MARKET esté cerrada. Solo llegan a los
             dispositivos autorizados aquí; los clientes nunca reciben estos avisos.
           </p>
         </div>
@@ -229,14 +229,14 @@ export default function PushNotificationsManager({
       {unsupported ? (
         <p className="mt-4 rounded-xl border border-amber-400/40 bg-amber-500/10 p-3 text-sm text-amber-100">
           Este navegador no admite notificaciones push. En Android usa Chrome; en iPhone/iPad usa
-          Safari (iOS 16.4 o superior) con NOVASTORE añadida a la pantalla de inicio.
+          Safari (iOS 16.4 o superior) con NEXUS MARKET añadida a la pantalla de inicio.
         </p>
       ) : null}
 
       {isIos && !installed ? (
         <p className="mt-4 rounded-xl border border-fuchsia-400/40 bg-fuchsia-500/10 p-3 text-sm text-fuchsia-100">
           En iPhone/iPad: toca <strong>Compartir</strong> → <strong>Añadir a pantalla de inicio</strong>,
-          abre NOVASTORE desde ese ícono y activa aquí las notificaciones (iOS 16.4 o superior).
+          abre NEXUS MARKET desde ese ícono y activa aquí las notificaciones (iOS 16.4 o superior).
         </p>
       ) : null}
 

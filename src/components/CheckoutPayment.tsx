@@ -17,7 +17,7 @@ const SALDO_CODE = 'saldo';
 /**
  * Método de pago del checkout.
  *
- * El único método disponible es el saldo NovaStore: se descuenta al confirmar y
+ * El único método disponible es el saldo NEXUS MARKET: se descuenta al confirmar y
  * no se solicita comprobante. Sin saldo suficiente la compra queda bloqueada y
  * se ofrece el acceso directo a recargar.
  */
@@ -100,7 +100,7 @@ export default function CheckoutPayment({
 
       <section className="panel p-5">
         <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-purple-200">
-          3. Pago con saldo NovaStore
+          3. Pago con saldo NEXUS MARKET
         </h2>
         <p className="muted mt-1 text-xs">
           El importe se descuenta de tu saldo en el momento de confirmar. No se solicita

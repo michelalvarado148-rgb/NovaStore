@@ -13,7 +13,7 @@ import { formatPEN } from '@/lib/format';
  * pendiente hasta que el administrador verifica el comprobante.
  */
 const ALERT_TEXT =
-  '¡IMPORTANTE! REALIZA TU PAGO ÚNICAMENTE POR PLIN. Verifica el número y el nombre del titular antes de transferir. NO ENVÍES DINERO POR YAPE. NovaStore no garantiza la recuperación ni realizará reembolsos automáticos por transferencias enviadas al medio de pago incorrecto.';
+  '¡IMPORTANTE! REALIZA TU PAGO ÚNICAMENTE POR PLIN. Verifica el número y el nombre del titular antes de transferir. NO ENVÍES DINERO POR YAPE. NEXUS MARKET no garantiza la recuperación ni realizará reembolsos automáticos por transferencias enviadas al medio de pago incorrecto.';
 
 const STEPS = [
   'Copia el número.',

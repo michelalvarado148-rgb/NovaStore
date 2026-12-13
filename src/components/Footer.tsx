@@ -62,7 +62,7 @@ export default function Footer({ settings }: { settings: Record<string, string> 
 
       <div className="border-t border-white/5">
         <div className="shell flex flex-col gap-2 py-5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} {settings.store_name || 'NOVASTORE'}. Todos los derechos reservados.</p>
+          <p>© {new Date().getFullYear()} {settings.store_name || 'NEXUS MARKET'}. Todos los derechos reservados.</p>
           <p className="max-w-xl sm:text-right">{settings.footer_note}</p>
         </div>
       </div>

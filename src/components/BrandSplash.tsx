@@ -7,7 +7,7 @@ const HOLD_MS = 1250;
 const FADE_MS = 500;
 
 /**
- * Pantalla de inicio de NOVASTORE.
+ * Pantalla de inicio de NEXUS MARKET.
  *
  * Muestra el logo oficial al abrir la aplicación y desaparece con una
  * transición suave. Solo aparece una vez por sesión de navegación, para no
@@ -49,14 +49,14 @@ export default function BrandSplash() {
       className={`ns-splash${phase === 'out' ? ' is-out' : ''}`}
       role="status"
       aria-live="polite"
-      aria-label="Cargando NOVASTORE"
+      aria-label="Cargando NEXUS MARKET"
     >
       <div className="ns-splash-glow" aria-hidden="true" />
       <div className="ns-splash-card">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/brand/logo-ns-256.png"
-          alt="NOVASTORE"
+          alt="NEXUS MARKET"
           width={134}
           height={134}
           className="ns-splash-logo"
