@@ -3,9 +3,7 @@ import { notFound } from 'next/navigation';
 import { getOrderById } from '@/lib/orders';
 import { readDuration } from '@/lib/product-duration';
 import { restoreStockAction, updateOrderAction, deleteOrderDeliveryAction } from '@/app/actions/admin';
-import { assignVirtualNumberAction } from '@/app/actions/virtual-numbers';
 import { getOrderDelivery } from '@/lib/deliveries';
-import { getVirtualNumbersForOrder, listAssignableNumbers, listVirtualNumbers } from '@/lib/virtual-numbers';
 import OrderDeliveryForm from '@/components/admin/OrderDeliveryForm';
 import OrderNoticeAnswers from '@/components/OrderNoticeAnswers';
 import ProductDurationBadge from '@/components/ProductDurationBadge';
@@ -33,17 +31,6 @@ export default async function AdminOrderDetailPage({
   const order = getOrderById(Number(id));
   if (!order) notFound();
   const delivery = getOrderDelivery(order.id);
-
-  // Números virtuales: solo aparecen en pedidos de esa categoría.
-  const orderProductIds = order.items
-    .map((item) => item.product_id)
-    .filter((value): value is number => typeof value === 'number' && value > 0);
-  const orderNumbers = getVirtualNumbersForOrder(order.id);
-  const allNumbers = listVirtualNumbers();
-  const isNumberOrder =
-    orderNumbers.length > 0 ||
-    allNumbers.some((item) => item.product_id !== null && orderProductIds.includes(item.product_id));
-  const assignable = isNumberOrder ? listAssignableNumbers(orderProductIds) : [];
 
   return (
     <div className="space-y-4">
