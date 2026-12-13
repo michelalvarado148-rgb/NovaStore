@@ -1,5 +1,5 @@
 /**
- * Persistencia permanente de NOVASTORE en Supabase.
+ * Persistencia permanente de NEXUS MARKET en Supabase.
  *
  * Estrategia:
  *  1. SQLite (better-sqlite3) sigue siendo el motor de consultas: todas las

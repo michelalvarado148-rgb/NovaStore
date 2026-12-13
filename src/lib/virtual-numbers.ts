@@ -1,5 +1,5 @@
 /**
- * Inventario privado de números virtuales de NovaStore.
+ * Inventario privado de números virtuales de NEXUS MARKET.
  *
  * Los números reales NUNCA se publican: el catálogo solo muestra cuántos hay
  * disponibles por país y servicio, su duración y su precio. El administrador los

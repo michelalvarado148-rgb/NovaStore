@@ -72,7 +72,7 @@ export default function HeaderBar({
         <Link href="/" className="ns-logo" aria-label={name}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/brand/logo-ns-192.png"
+            src="/brand/nexus-mark-192.png"
             alt=""
             width={38}
             height={38}
@@ -158,7 +158,7 @@ export default function HeaderBar({
             <div className="ns-drawer-head">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/brand/logo-ns-192.png"
+                src="/brand/nexus-mark-192.png"
                 alt=""
                 width={34}
                 height={34}

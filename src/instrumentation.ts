@@ -1,5 +1,5 @@
 /**
- * Arranque del servidor de NOVASTORE.
+ * Arranque del servidor de NEXUS MARKET.
  *
  * Antes de atender la primera petición se restaura el contenido guardado en
  * Supabase, de modo que productos, usuarios, saldos, carritos y pedidos

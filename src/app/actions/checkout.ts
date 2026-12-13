@@ -52,7 +52,7 @@ export async function placeOrderAction(formData: FormData) {
   // El checkout cobra únicamente con el saldo NovaStore: no hay métodos externos
   // ni comprobante. Las recargas siguen disponibles en «Añadir saldo».
   if (method.code !== SALDO_METHOD) {
-    fail('El pago con tu saldo NOVASTORE es el único método disponible. Recarga tu saldo para continuar.');
+    fail('El pago con tu saldo NEXUS MARKET es el único método disponible. Recarga tu saldo para continuar.');
   }
 
   const cart = await getCart();

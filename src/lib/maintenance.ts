@@ -1,5 +1,5 @@
 /**
- * Modo mantenimiento de NOVASTORE.
+ * Modo mantenimiento de NEXUS MARKET.
  *
  * La configuración vive en la tabla `settings` (clave `maintenance:config`), la
  * misma que se sincroniza con Supabase, así que el estado sobrevive a recargas,

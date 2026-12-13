@@ -1,5 +1,5 @@
 /**
- * Copias de seguridad de NOVASTORE.
+ * Copias de seguridad de NEXUS MARKET.
  *
  * Cada copia guarda el contenido completo de las tablas de la tienda en un JSON
  * (comprimido con gzip y codificado en base64). El historial se guarda en la
@@ -543,7 +543,7 @@ export async function restoreBackup(id: number, adminId: number | null): Promise
     return { ok: false, error: 'El contenido de la copia no es un JSON válido.' };
   }
   if (snapshot.format !== BACKUP_FORMAT || !snapshot.tables) {
-    return { ok: false, error: 'El contenido no tiene el formato de copia de NOVASTORE.' };
+    return { ok: false, error: 'El contenido no tiene el formato de copia de NEXUS MARKET.' };
   }
 
   // 1. Copia de seguridad del estado actual, obligatoria antes de restaurar.
@@ -693,7 +693,7 @@ export async function importBackup(text: string, adminId: number | null): Promis
     return { ok: false, error: 'El archivo no es un JSON válido.' };
   }
   if (!snapshot || snapshot.format !== BACKUP_FORMAT || !snapshot.tables) {
-    return { ok: false, error: 'El archivo no es una copia de seguridad de NOVASTORE.' };
+    return { ok: false, error: 'El archivo no es una copia de seguridad de NEXUS MARKET.' };
   }
 
   const counts: Record<string, number> = {};
