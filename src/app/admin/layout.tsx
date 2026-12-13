@@ -9,7 +9,6 @@ const NAV = [
   { href: '/admin/recargas', label: 'Recargas' },
   { href: '/admin/productos', label: 'Productos' },
   { href: '/admin/categorias', label: 'Categorías' },
-  { href: '/admin/numeros', label: 'Números virtuales' },
   { href: '/admin/freefire', label: 'Secciones Free Fire' },
   { href: '/admin/ofertas', label: 'Ofertas' },
   { href: '/admin/clientes', label: 'Clientes' },
