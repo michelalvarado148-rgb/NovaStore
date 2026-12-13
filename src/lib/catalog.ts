@@ -1,5 +1,6 @@
 import { getDb } from './db';
 import { nowIso } from './db';
+import { brandText } from './brand';
 
 export type Category = {
   id: number;
@@ -93,7 +94,25 @@ export function getSettings(): Record<string, string> {
     value: string;
   }[];
   const map: Record<string, string> = {};
-  for (const row of rows) map[row.key] = row.value;
+  // Los textos guardados con el nombre anterior se muestran ya con la marca
+  // actual (NEXUS MARKET). No se reescribe la base de datos ni las URL.
+  const TEXT_KEYS = new Set([
+    'store_name',
+    'store_tagline',
+    'hero_title',
+    'hero_eyebrow',
+    'banner_title',
+    'banner_eyebrow',
+    'legal_notice',
+    'about_text',
+    'account_info',
+    'maintenance_message',
+    'footer_text',
+    'contact_address',
+  ]);
+  for (const row of rows) {
+    map[row.key] = TEXT_KEYS.has(row.key) ? brandText(row.value) : row.value;
+  }
   return map;
 }
 

@@ -48,3 +48,12 @@ export function isBrandName(value?: string | null): boolean {
   const raw = (value ?? '').trim().replace(/\s+/g, ' ');
   return raw.toUpperCase() === BRAND.name;
 }
+
+/**
+ * Sustituye menciones antiguas de la marca («NovaStore», «NOVA ESTORE»…) por el
+ * nombre actual. Se aplica solo a textos de configuración al leerlos, de modo
+ * que la base de datos y las URL guardadas quedan intactas.
+ */
+export function brandText(value: string): string {
+  return value.replace(/nova\s*-?\s*(?:store|estore)/gi, BRAND.name);
+}
