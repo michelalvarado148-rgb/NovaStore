@@ -45,8 +45,14 @@ export default function FreeFireCatalog({ data }: { data: FreeFireHomeData }) {
               'Elige tu subcategoría y compra con entrega verificada por el administrador.'}
           </p>
           <div className="ns-ffcat-meta">
-            <span className="ns-ffcat-chip">{data.productCount} productos</span>
-            {subCount > 0 ? <span className="ns-ffcat-chip">{subCount} subcategorías</span> : null}
+            <span className="ns-ffcat-chip">
+              {data.productCount} {data.productCount === 1 ? 'producto' : 'productos'}
+            </span>
+            {subCount > 0 ? (
+              <span className="ns-ffcat-chip">
+                {subCount} {subCount === 1 ? 'subcategoría' : 'subcategorías'}
+              </span>
+            ) : null}
             {data.minPriceCents !== null ? (
               <span className="ns-ffcat-chip">Desde {formatPEN(data.minPriceCents)}</span>
             ) : null}
@@ -93,7 +99,10 @@ export default function FreeFireCatalog({ data }: { data: FreeFireHomeData }) {
                   )}
                 </span>
                 <span className="ns-ffcat-sub-name">{subcategory.name}</span>
-                <span className="ns-ffcat-sub-count">{subcategory.productCount} productos</span>
+                <span className="ns-ffcat-sub-count">
+                  {subcategory.productCount}{' '}
+                  {subcategory.productCount === 1 ? 'producto' : 'productos'}
+                </span>
               </Link>
             ))}
           </div>
