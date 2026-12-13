@@ -40,7 +40,7 @@ export default function FreeFireCatalog({ data }: { data: FreeFireHomeData }) {
           <h2 className="ns-ffcat-title" id="ns-ffcat-title">
             {data.rootName}
           </h2>
-          <p className="ns-ffcat-sub">
+          <p className="ns-ffcat-desc">
             {data.rootDescription ||
               'Elige tu subcategoría y compra con entrega verificada por el administrador.'}
           </p>
