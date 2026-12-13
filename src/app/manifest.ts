@@ -1,7 +1,8 @@
 import type { MetadataRoute } from 'next';
+import { BRAND } from '@/lib/brand';
 
 /**
- * Manifest PWA de NOVASTORE.
+ * Manifest PWA de NEXUS MARKET.
  *
  * En Android, Chrome permite recibir push con la pestaña cerrada en cuanto se
  * concede el permiso. En iPhone/iPad (iOS 16.4 o superior) Apple solo entrega
@@ -9,16 +10,15 @@ import type { MetadataRoute } from 'next';
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'NOVASTORE · Tienda de productos digitales',
-    short_name: 'NOVASTORE',
-    description:
-      'NOVASTORE es tu tienda de productos digitales en Perú: streaming, juegos, aplicaciones, redes sociales y números virtuales.',
+    name: `${BRAND.name} · Tienda de productos digitales`,
+    short_name: BRAND.shortName,
+    description: `${BRAND.name} es tu tienda de productos digitales en Perú: streaming, juegos, aplicaciones, redes sociales y números virtuales.`,
     start_url: '/',
     scope: '/',
     display: 'standalone',
     orientation: 'portrait',
-    background_color: '#07040f',
-    theme_color: '#0b0714',
+    background_color: BRAND.colors.black,
+    theme_color: BRAND.colors.black,
     lang: 'es',
     categories: ['shopping'],
     icons: [
