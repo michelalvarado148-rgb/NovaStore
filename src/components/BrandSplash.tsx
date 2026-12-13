@@ -55,14 +55,15 @@ export default function BrandSplash() {
       <div className="ns-splash-card">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/brand/logo-ns-256.png"
+          src="/brand/nexus-mark-256.png"
           alt="NEXUS MARKET"
           width={134}
           height={134}
           className="ns-splash-logo"
         />
         <p className="ns-splash-name">
-          NOVA<span>STORE</span>
+          NEXUS{' '}
+          <span>MARKET</span>
         </p>
         <p className="ns-splash-tag">Productos digitales al instante</p>
         <div className="ns-splash-bar" aria-hidden="true">
