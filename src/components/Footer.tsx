@@ -1,15 +1,21 @@
 import Link from 'next/link';
 import Logo from './Logo';
+import { BRAND, brandText } from '@/lib/brand';
 
 export default function Footer({ settings }: { settings: Record<string, string> }) {
   const whatsapp = settings.whatsapp_url;
+  // Los textos vienen de la configuración guardada y pueden conservar el nombre
+  // anterior de la tienda: se normalizan al mostrarlos sin tocar la base.
+  const tagline = brandText(settings.store_tagline || 'Tu tienda de productos digitales en Perú');
+  const storeName = brandText(settings.store_name || BRAND.name);
+  const footerNote = brandText(settings.footer_note || '');
   return (
     <footer className="mt-16 border-t border-purple-500/20 bg-[#07050d]/90">
       <div className="shell grid gap-10 py-12 md:grid-cols-4">
         <div className="md:col-span-2">
           <Logo />
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-slate-400">
-            {settings.store_tagline || 'Tu tienda de productos digitales en Perú'}.
+            {tagline}.
             Compra con Yape, Plin o tarjeta y recibe tu producto tras la verificación del
             comprobante.
           </p>
@@ -62,8 +68,8 @@ export default function Footer({ settings }: { settings: Record<string, string> 
 
       <div className="border-t border-white/5">
         <div className="shell flex flex-col gap-2 py-5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} {settings.store_name || 'NEXUS MARKET'}. Todos los derechos reservados.</p>
-          <p className="max-w-xl sm:text-right">{settings.footer_note}</p>
+          <p>© {new Date().getFullYear()} {storeName}. Todos los derechos reservados.</p>
+          <p className="max-w-xl sm:text-right">{footerNote}</p>
         </div>
       </div>
     </footer>
