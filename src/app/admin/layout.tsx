@@ -32,7 +32,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <div className="ns-admin-brand">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/brand/logo-ns-192.png"
+            src="/brand/nexus-mark-192.png"
             alt="NEXUS MARKET"
             width={52}
             height={52}
