@@ -83,7 +83,7 @@ export default function HeaderBar({
             <span className="ns-logo-text">
               {isNova ? (
                 <>
-                  Nova<b>Store</b>
+                  NEXUS<b> MARKET</b>
                 </>
               ) : (
                 name
