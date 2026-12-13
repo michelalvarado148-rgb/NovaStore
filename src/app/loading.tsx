@@ -3,7 +3,7 @@ export default function Loading() {
     <div className="ns-loader" role="status" aria-live="polite" aria-label="Cargando NEXUS MARKET">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src="/brand/logo-ns-192.png"
+        src="/brand/nexus-mark-192.png"
         alt="NEXUS MARKET"
         width={84}
         height={84}
