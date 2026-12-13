@@ -101,7 +101,6 @@ function noticeInputFrom(formData: FormData) {
   };
 }
 
-import { clearQtyConfig, saveQtyConfig } from '@/lib/custom-quantity';
 import { saveProductOptions } from '@/lib/product-options';
 
 export async function saveProductAction(formData: FormData) {
@@ -159,18 +158,6 @@ export async function saveProductAction(formData: FormData) {
   );
   if (!optionsSaved.ok) back(`/admin/productos/${result.id}`, optionsSaved.error);
 
-  // Cantidad personalizada: se guarda junto con el producto, sin tocar el resto de datos.
-  saveQtyConfig(result.id, {
-    enabled: formData.get('qty_enabled') === 'on',
-    basis: Number(formData.get('qty_basis') ?? 1),
-    min: Number(formData.get('qty_min') ?? 1),
-    max:
-      formData.get('qty_max') === null || String(formData.get('qty_max')).trim() === ''
-        ? null
-        : Number(formData.get('qty_max')),
-    step: Number(formData.get('qty_step') ?? 1),
-  });
-
   revalidatePath('/admin/productos');
   revalidatePath('/productos');
   revalidatePath('/');
@@ -187,7 +174,6 @@ export async function deleteProductAction(formData: FormData) {
   if (!result.ok) back('/admin/productos', result.error);
   deleteProductNotice(id);
   deleteProductDuration(id);
-  clearQtyConfig(id);
   redirect(`/admin/productos?ok=${encodeURIComponent('Producto eliminado.')}`);
 }
 
