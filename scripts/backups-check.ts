@@ -80,6 +80,60 @@ async function main() {
   db.prepare('DELETE FROM backups').run();
   db.prepare("DELETE FROM settings WHERE key LIKE 'backup:%'").run();
 
+  /* Producto de prueba con opciones internas y variantes (se guarda en la copia) */
+  const testSlug = `backup-options-test-${Date.now()}`;
+  const productInfo = db
+    .prepare(
+      `INSERT INTO products
+         (category_id, name, slug, description, image_url, price_cents, compare_price_cents,
+          stock, is_active, is_featured, sold_count, has_options, created_at, updated_at)
+       VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, 1, 0, 0, 1, ?, ?)`,
+    )
+    .run(
+      'Producto con opciones (prueba de copia)',
+      testSlug,
+      'Producto de prueba para verificar copias con opciones alternativas.',
+      '/uploads/test-option-product.png',
+      1500,
+      2000,
+      25,
+      new Date().toISOString(),
+      new Date().toISOString(),
+    );
+  const testProductId = Number(productInfo.lastInsertRowid);
+  const optionInfo = db
+    .prepare(
+      `INSERT INTO product_options
+         (product_id, name, price_cents, compare_price_cents, image_url, position, is_active)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .run(testProductId, 'Opción 30 días', 1500, 2000, '/uploads/option-30.png', 0, 1);
+  const testOptionId = Number(optionInfo.lastInsertRowid);
+  db.prepare(
+    `INSERT INTO product_options
+       (product_id, name, price_cents, compare_price_cents, image_url, position, is_active)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+  ).run(testProductId, 'Opción 90 días', 3900, 4500, '/uploads/option-90.png', 1, 1);
+  const variantInfo = db
+    .prepare(
+      `INSERT INTO product_variants
+         (product_id, name, price_cents, stock, position, is_active)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+    )
+    .run(testProductId, 'Variante de prueba', 1600, 7, 0, 1);
+  const testVariantId = Number(variantInfo.lastInsertRowid);
+  const startOptions = db
+    .prepare('SELECT COUNT(*) AS n FROM product_options WHERE product_id = ?')
+    .get(testProductId) as { n: number };
+  const startVariants = db
+    .prepare('SELECT COUNT(*) AS n FROM product_variants WHERE product_id = ?')
+    .get(testProductId) as { n: number };
+  check(
+    'producto de prueba con opciones y variante creado',
+    startOptions.n === 2 && startVariants.n === 1,
+    `opciones=${startOptions.n} variantes=${startVariants.n}`,
+  );
+
   const start = counts();
 
   /* 1. Crear copia manual */
@@ -117,6 +171,36 @@ async function main() {
       'incluye las configuraciones de la tienda',
       Array.isArray(tables.settings) && (tables.settings as unknown[]).length > 0,
     );
+    const exportedOptions = (tables.product_options ?? []) as Array<{
+      product_id?: number;
+      name?: string;
+      price_cents?: number;
+    }>;
+    check(
+      'la copia incluye las opciones internas del producto',
+      exportedOptions.some(
+        (row) =>
+          row.product_id === testProductId &&
+          row.name === 'Opción 30 días' &&
+          row.price_cents === 1500,
+      ),
+      `opciones=${exportedOptions.length}`,
+    );
+    const exportedVariants = (tables.product_variants ?? []) as Array<{
+      product_id?: number;
+      name?: string;
+      price_cents?: number;
+    }>;
+    check(
+      'la copia incluye las variantes del producto',
+      exportedVariants.some(
+        (row) =>
+          row.product_id === testProductId &&
+          row.name === 'Variante de prueba' &&
+          row.price_cents === 1600,
+      ),
+      `variantes=${exportedVariants.length}`,
+    );
     check(
       'el nombre de archivo es .json',
       exported.fileName.endsWith('.json'),
@@ -134,6 +218,9 @@ async function main() {
   check('se simula el borrado de datos', damaged.products < start.products, `${damaged.products}/${start.products}`);
 
   /* 5. Restaurar */
+  const productWasDeleted =
+    (db.prepare('SELECT COUNT(*) AS n FROM products WHERE id = ?').get(testProductId) as { n: number }).n === 0;
+  check('se simula el borrado del producto con opciones', productWasDeleted);
   const restored = await restoreBackup(id, 1);
   check('restaurar la copia', restored.ok, restored.ok ? '' : restored.error);
   const after = counts();
@@ -148,6 +235,73 @@ async function main() {
   const distinctProducts = db
     .prepare('SELECT COUNT(DISTINCT id) AS n FROM products')
     .get() as { n: number };
+  const restoredProduct = db
+    .prepare('SELECT has_options, image_url FROM products WHERE id = ?')
+    .get(testProductId) as { has_options: number; image_url: string | null } | undefined;
+  const restoredOptions = db
+    .prepare(
+      'SELECT name, price_cents, compare_price_cents, image_url, position, is_active FROM product_options WHERE product_id = ? ORDER BY position ASC, id ASC',
+    )
+    .all(testProductId) as Array<{
+      name: string;
+      price_cents: number;
+      compare_price_cents: number | null;
+      image_url: string | null;
+      position: number;
+      is_active: number;
+    }>;
+  const restoredVariant = db
+    .prepare('SELECT name, price_cents, stock, position, is_active FROM product_variants WHERE id = ?')
+    .get(testVariantId) as
+    | { name: string; price_cents: number; stock: number; position: number; is_active: number }
+    | undefined;
+  check(
+    'el producto restaurado conserva su tipo con opciones',
+    restoredProduct?.has_options === 1,
+    String(restoredProduct?.has_options),
+  );
+  check(
+    'el producto restaurado conserva nombre e imagen',
+    restoredProduct?.image_url === '/uploads/test-option-product.png',
+    String(restoredProduct?.image_url),
+  );
+  check(
+    'las opciones internas se restauran completas y en orden',
+    restoredOptions.length === 2 &&
+      restoredOptions[0].name === 'Opción 30 días' &&
+      restoredOptions[0].price_cents === 1500 &&
+      restoredOptions[0].compare_price_cents === 2000 &&
+      restoredOptions[0].image_url === '/uploads/option-30.png' &&
+      restoredOptions[1].name === 'Opción 90 días' &&
+      restoredOptions[1].price_cents === 3900 &&
+      restoredOptions[1].compare_price_cents === 4500 &&
+      restoredOptions[1].image_url === '/uploads/option-90.png' &&
+      restoredOptions[1].position === 1,
+    JSON.stringify(restoredOptions),
+  );
+  check(
+    'las opciones restauradas conservan su identificador automático',
+    (db.prepare('SELECT id FROM product_options WHERE id = ? AND product_id = ?').get(
+      testOptionId,
+      testProductId,
+    ) ? true : false),
+  );
+  check(
+    'la variante se restaura con nombre, precio y stock',
+    restoredVariant?.name === 'Variante de prueba' &&
+      restoredVariant.price_cents === 1600 &&
+      restoredVariant.stock === 7 &&
+      restoredVariant.is_active === 1,
+    JSON.stringify(restoredVariant ?? null),
+  );
+  const restoredColors = db
+    .prepare('SELECT COUNT(*) AS n FROM product_options WHERE product_id = ?')
+    .get(testProductId) as { n: number };
+  check(
+    'no se duplican opciones al restaurar',
+    restoredColors.n === 2,
+    `${restoredColors.n} opciones`,
+  );
   check(
     'no se duplican registros al restaurar',
     dupProducts.n === distinctProducts.n,

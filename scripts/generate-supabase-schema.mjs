@@ -17,6 +17,7 @@ const ORDER = [
   'categories',
   'products',
   'product_variants',
+  'product_options',
   'offers',
   'carts',
   'cart_items',
