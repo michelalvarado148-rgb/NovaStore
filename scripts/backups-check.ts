@@ -80,6 +80,27 @@ async function main() {
   db.prepare('DELETE FROM backups').run();
   db.prepare("DELETE FROM settings WHERE key LIKE 'backup:%'").run();
 
+  /* Producto normal de prueba (sin opciones ni variantes) */
+  const normalSlug = `backup-normal-test-${Date.now()}`;
+  const normalInfo = db
+    .prepare(
+      `INSERT INTO products
+         (category_id, name, slug, description, image_url, price_cents, compare_price_cents,
+          stock, is_active, is_featured, sold_count, has_options, created_at, updated_at)
+       VALUES (NULL, ?, ?, ?, ?, ?, NULL, ?, 1, 0, 0, 0, ?, ?)`,
+    )
+    .run(
+      'Producto normal (prueba de copia)',
+      normalSlug,
+      'Producto de prueba sin opciones internas.',
+      '/uploads/test-normal-product.png',
+      2000,
+      30,
+      new Date().toISOString(),
+      new Date().toISOString(),
+    );
+  const normalProductId = Number(normalInfo.lastInsertRowid);
+
   /* Producto de prueba con opciones internas y variantes (se guarda en la copia) */
   const testSlug = `backup-options-test-${Date.now()}`;
   const productInfo = db
@@ -265,6 +286,18 @@ async function main() {
     restoredProduct?.image_url === '/uploads/test-option-product.png',
     String(restoredProduct?.image_url),
   );
+  const restoredNormal = db
+    .prepare('SELECT has_options, image_url, price_cents FROM products WHERE id = ?')
+    .get(normalProductId) as
+    | { has_options: number; image_url: string | null; price_cents: number }
+    | undefined;
+  check(
+    'el producto normal conserva su tipo, precio e imagen',
+    restoredNormal?.has_options === 0 &&
+      restoredNormal.image_url === '/uploads/test-normal-product.png' &&
+      restoredNormal.price_cents === 2000,
+    JSON.stringify(restoredNormal ?? null),
+  );
   check(
     'las opciones internas se restauran completas y en orden',
     restoredOptions.length === 2 &&
@@ -326,6 +359,41 @@ async function main() {
       const del = await deleteBackup(imported.backup.id);
       check('eliminar copia', del.ok, del.ok ? '' : del.error);
       check('la copia eliminada ya no aparece', !listBackups(db).some((b) => b.id === imported.backup.id));
+    }
+  }
+
+  /* 6b. Compatibilidad con una copia anterior que no tenía product_options */
+  if (jsonText) {
+    const legacy = JSON.parse(jsonText) as {
+      format?: string;
+      tables?: Record<string, unknown>;
+    };
+    if (legacy.tables) delete legacy.tables.product_options;
+    const legacyImported = await importBackup(JSON.stringify(legacy), 1);
+    check(
+      'importar copia anterior sin product_options',
+      legacyImported.ok,
+      legacyImported.ok ? '' : legacyImported.error,
+    );
+    if (legacyImported.ok) {
+      const legacyRestored = await restoreBackup(legacyImported.backup.id, 1);
+      check(
+        'restaurar copia anterior sin product_options',
+        legacyRestored.ok,
+        legacyRestored.ok ? '' : legacyRestored.error,
+      );
+      const legacyOptions = db
+        .prepare('SELECT COUNT(*) AS n FROM product_options WHERE product_id = ?')
+        .get(testProductId) as { n: number };
+      const legacyProduct = db
+        .prepare('SELECT has_options FROM products WHERE id = ?')
+        .get(testProductId) as { has_options: number } | undefined;
+      check(
+        'la copia anterior no borra las opciones existentes',
+        legacyOptions.n === 2 && legacyProduct?.has_options === 1,
+        `opciones=${legacyOptions.n} has_options=${legacyProduct?.has_options}`,
+      );
+      await deleteBackup(legacyImported.backup.id);
     }
   }
 
