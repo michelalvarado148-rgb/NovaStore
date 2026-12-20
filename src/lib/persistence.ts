@@ -32,6 +32,7 @@ export const TABLES: TableSpec[] = [
   { name: 'categories', pk: 'id' },
   { name: 'products', pk: 'id' },
   { name: 'product_variants', pk: 'id' },
+  { name: 'product_options', pk: 'id' },
   { name: 'offers', pk: 'id' },
   { name: 'carts', pk: 'id' },
   { name: 'cart_items', pk: 'id' },
@@ -217,7 +218,10 @@ export function upsertLocal(db: Db, spec: TableSpec, rows: Row[]): number {
  */
 const PARENT_FKS: Record<string, { column: string; parent: string }[]> = {
   product_variants: [{ column: 'product_id', parent: 'products' }],
+  product_options: [{ column: 'product_id', parent: 'products' }],
   offers: [{ column: 'product_id', parent: 'products' }],
+  cart_items: [{ column: 'option_id', parent: 'product_options' }],
+  order_items: [{ column: 'option_id', parent: 'product_options' }],
 };
 
 /** Quita de un lote las filas cuya clave foránea no existe en el destino. */
