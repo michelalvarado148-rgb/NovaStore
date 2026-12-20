@@ -50,6 +50,7 @@ export const BACKUP_TABLES = [
   'categories',
   'products',
   'product_variants',
+  'product_options',
   'offers',
   'carts',
   'cart_items',
@@ -120,6 +121,15 @@ export function buildSnapshot(db: Db): BackupSnapshot {
   const counts: Record<string, number> = {};
 
   for (const name of BACKUP_TABLES) {
+    // Una base antigua sin alguna tabla no debe romper la copia: se registra vacía.
+    const exists = db
+      .prepare("SELECT 1 AS ok FROM sqlite_master WHERE type = 'table' AND name = ?")
+      .get(name);
+    if (!exists) {
+      tables[name] = [];
+      counts[name] = 0;
+      continue;
+    }
     // Las copias guardadas viven en `settings` con prefijo reservado: nunca se
     // incluyen dentro de otra copia ni se pierden al restaurar.
     const query =
@@ -568,6 +578,9 @@ export async function restoreBackup(id: number, adminId: number | null): Promise
       // Hijos primero, por claridad; con las claves foráneas apagadas el orden
       // ya no puede abortar la restauración a mitad.
       for (const name of [...BACKUP_TABLES].reverse()) {
+        // Compatibilidad con copias anteriores a una tabla (p. ej. product_options):
+        // si la copia no trae esa tabla, no se vacía para no perder datos existentes.
+        if (!Object.prototype.hasOwnProperty.call(snapshot.tables, name)) continue;
         // En `settings` se conservan el historial de copias y su configuración.
         if (name === 'settings') {
           db.prepare(
@@ -578,6 +591,7 @@ export async function restoreBackup(id: number, adminId: number | null): Promise
         db.prepare(`DELETE FROM ${name}`).run();
       }
       for (const name of BACKUP_TABLES) {
+        if (!Object.prototype.hasOwnProperty.call(snapshot.tables, name)) continue;
         const rows = snapshot.tables[name] ?? [];
         if (rows.length === 0) continue;
         const columns = localColumns(db, name);
@@ -616,6 +630,14 @@ export async function restoreBackup(id: number, adminId: number | null): Promise
           restored += 1;
         }
       }
+      // Mantener coherente el indicador de producto con opciones: si el producto
+      // tiene opciones alternativas restauradas queda marcado, y si no, como normal.
+      db.prepare(
+        `UPDATE products SET has_options = CASE
+           WHEN EXISTS (SELECT 1 FROM product_options WHERE product_options.product_id = products.id) THEN 1
+           ELSE 0
+         END`,
+      ).run();
     });
 
     // Las claves foráneas se desactivan ANTES de abrir la transacción: dentro de
