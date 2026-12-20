@@ -21,7 +21,11 @@ export default async function HomePage() {
     data?.bannerSubtitle ??
     'Tu tienda de productos digitales con entrega verificada por el administrador.';
   const heroEyebrow = data?.bannerEyebrow ?? 'NEXUS MARKET';
-  // La imagen grande de la portada se lee siempre del ajuste guardado en el\n  // panel («Cambiar imagen de la página»), aunque todavía no exista la\n  // categoría Free Fire; si está vacía se usa el degradado de la tienda.\n  const heroImage = (settings.hero_banner_image || '').trim() || data?.bannerImage || '';
+  // La imagen grande de la portada se lee siempre del ajuste guardado en el panel
+  // «Cambiar imagen de la página»), aunque todavía no exista la categoría Free Fire;
+  // si está vacía se muestra el degradado de la tienda.
+  const heroImage = (settings.hero_banner_image || '').trim() || data?.bannerImage || '';
+
   const heroHref = data ? `/categoria/${data.rootSlug}` : '/categorias';
   const heroCta = data ? `Ver ${data.rootName}` : 'Ver categorías';
 
