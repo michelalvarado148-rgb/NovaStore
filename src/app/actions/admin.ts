@@ -446,6 +446,49 @@ export async function saveSettingsAction(formData: FormData) {
   redirect('/admin/configuracion?ok=' + encodeURIComponent('Configuración guardada.'));
 }
 
+/* --------------------- Imagen de la página principal ------------------- */
+
+/**
+ * Guarda (o reemplaza) la imagen grande de la página principal. Usa el mismo
+ * ajuste `hero_banner_image` que lee la portada, así todos los usuarios ven el
+ * cambio al instante. Si el campo llega vacío, la imagen se elimina.
+ */
+export async function savePageImageAction(formData: FormData) {
+  await requireAdmin('/admin/configuracion');
+  const raw = String(formData.get('hero_banner_image') ?? '').trim();
+  if (raw && !/^(https?:\/\/|\/)/i.test(raw)) {
+    back(
+      '/admin/configuracion',
+      'La imagen seleccionada no es válida. Vuelve a subirla desde la galería de tu teléfono.',
+    );
+  }
+  saveSettings({ hero_banner_image: raw });
+  revalidatePath('/', 'layout');
+  revalidatePath('/admin/configuracion');
+  redirect(
+    '/admin/configuracion?ok=' +
+      encodeURIComponent(
+        raw
+          ? 'Imagen de la página guardada. Ya se muestra en la página principal para todos los usuarios.'
+          : 'Imagen de la página eliminada. La portada vuelve a mostrar el degradado de NEXUS MARKET.',
+      ),
+  );
+}
+
+/** Elimina la imagen de la página principal y deja la portada con su degradado. */
+export async function clearPageImageAction() {
+  await requireAdmin('/admin/configuracion');
+  saveSettings({ hero_banner_image: '' });
+  revalidatePath('/', 'layout');
+  revalidatePath('/admin/configuracion');
+  redirect(
+    '/admin/configuracion?ok=' +
+      encodeURIComponent(
+        'Imagen de la página eliminada. La portada vuelve a mostrar el degradado de NEXUS MARKET.',
+      ),
+  );
+}
+
 /* ------------------------------ QR de pago --------------------------- */
 
 export async function savePaymentQrAction(formData: FormData) {

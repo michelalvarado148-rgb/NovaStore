@@ -1,5 +1,9 @@
 import { getSettings } from '@/lib/catalog';
-import { saveSettingsAction } from '@/app/actions/admin';
+import {
+  clearPageImageAction,
+  savePageImageAction,
+  saveSettingsAction,
+} from '@/app/actions/admin';
 import ImagePicker from '@/components/admin/ImagePicker';
 
 export const dynamic = 'force-dynamic';
@@ -12,6 +16,7 @@ export default async function AdminSettingsPage({
 }) {
   const params = await searchParams;
   const settings = getSettings();
+  const pageImage = (settings.hero_banner_image ?? '').trim();
 
   return (
     <div className="space-y-4">
@@ -19,6 +24,65 @@ export default async function AdminSettingsPage({
 
       {params.ok ? <p className="alert alert-ok">{params.ok}</p> : null}
       {params.error ? <p className="alert alert-error">{params.error}</p> : null}
+
+      <section className="panel space-y-4 p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-black text-white">Cambiar imagen de la página</h2>
+            <p className="muted mt-1 text-sm">
+              Es la imagen grande que aparece arriba en la página principal de la tienda. Se guarda
+              en Supabase y se actualiza automáticamente para todos los usuarios.
+            </p>
+          </div>
+          <span className={pageImage ? 'badge badge-success' : 'badge badge-warning'}>
+            {pageImage ? 'Imagen activa' : 'Sin imagen'}
+          </span>
+        </div>
+
+        <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02]">
+          {pageImage ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={pageImage}
+              alt="Vista previa de la imagen actual de la página principal"
+              className="aspect-video w-full object-cover"
+            />
+          ) : (
+            <div className="grid aspect-video w-full place-items-center bg-gradient-to-br from-[#1a0b2e] via-[#0b0616] to-black px-4 text-center text-xs leading-relaxed text-slate-400">
+              Todavía no hay una imagen propia. La página principal muestra el degradado morado de
+              NEXUS MARKET.
+            </div>
+          )}
+        </div>
+
+        <form action={savePageImageAction} className="space-y-3 border-t border-white/5 pt-4">
+          <ImagePicker
+            name="hero_banner_image"
+            label="Imagen de la página principal"
+            folder="banner"
+            defaultValue={pageImage}
+          />
+          <p className="text-[0.7rem] leading-snug text-slate-500">
+            Para reemplazarla, selecciona otra imagen de tu galería y pulsa «Guardar imagen de la
+            página». El cambio se aplica al instante para todos los usuarios.
+          </p>
+          <button type="submit" className="btn btn-primary w-full sm:w-auto">
+            Guardar imagen de la página
+          </button>
+        </form>
+
+        {pageImage ? (
+          <form action={clearPageImageAction} className="border-t border-white/5 pt-4">
+            <button type="submit" className="btn btn-danger btn-sm">
+              Eliminar imagen de la página
+            </button>
+            <p className="mt-2 text-[0.7rem] text-slate-500">
+              Al eliminarla, la página principal vuelve a mostrar el degradado morado de NEXUS
+              MARKET.
+            </p>
+          </form>
+        ) : null}
+      </section>
 
       <form action={saveSettingsAction} className="panel grid gap-3 p-5 md:grid-cols-2">
         <label className="field">
